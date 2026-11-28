@@ -1,0 +1,12 @@
+{
+  "name": "smart-bogcha",
+  "private": true,
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @smart-bogcha/web",
+    "build": "npm run build -w @smart-bogcha/web",
+    "start": "npm run start -w @smart-bogcha/web"
+  }
+}

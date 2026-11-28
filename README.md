@@ -1,0 +1,52 @@
+# Smart Bog‘cha
+
+Maktabgacha ta’lim tashkilotlari faoliyatini raqamlashtiradigan platforma: bog‘cha rahbari, tarbiyachi, ota-ona va bolani yagona tizimda birlashtiradi.
+
+## Tuzilish
+
+```
+smart-bogcha/
+├── apps/
+│   ├── web/      ← Next.js + React + TypeScript (veb-platforma)
+│   ├── api/      ← NestJS + Prisma + PostgreSQL (keyingi bosqich)
+│   └── mobile/   ← Flutter (keyingi bosqich)
+└── docs/
+    └── dizayn-namuna.png   ← bosh sahifa dizayn namunasi
+```
+
+## Ishga tushirish (veb)
+
+Kerak: **Node.js 18.18+** (tavsiya: 20 yoki 22).
+
+```bash
+npm install
+npm run dev
+```
+
+Brauzerda oching: http://localhost:3000
+
+## Hozir tayyor
+
+- **Bosh sahifa** (`/`): menyu, hero bloki, 4 ta rol kartasi, asosiy imkoniyatlar, ustunliklar, bolalar bo‘limi va aloqa bloki.
+- **Kirish sahifasi** (`/kirish?rol=direktor|tarbiyachi|otaona|bola`).
+- **Interaktivlik:**
+  - til almashtirish (UZ / RU / EN), tanlangan til eslab qolinadi;
+  - telefonda ochiladigan menyu;
+  - "Kirish" va "Videoni ko‘rish" oynalari (modal);
+  - imkoniyatlar bo‘yicha tablar;
+  - bolalar uchun "rangni top" mini o‘yini va yulduzchalar;
+  - hover va paydo bo‘lish animatsiyalari.
+
+## Bosqichlar
+
+1. ✅ Bosh sahifa dizayni
+2. ⬜ Direktor, tarbiyachi, ota-ona, bola kabinetlari dizayni
+3. ⬜ Backend: NestJS API, Prisma sxemasi, PostgreSQL
+4. ⬜ Rollar va ruxsatlar (ota-ona faqat o‘z farzandini ko‘radi)
+5. ⬜ Himoyalangan foto/video saqlash
+6. ⬜ Mobil ilova (Flutter)
+7. ⬜ Sinov va ishga tushirish
+
+## Rasmlar
+
+`apps/web/public/images/` ichidagi personajlar dizayn namunasidan qirqib olingan va vaqtinchalik. Keyinroq yuqori sifatli, shaffof fonli (PNG/WebP) variantlar bilan almashtiriladi. Fayl nomlari o‘zgarmasa, kodni o‘zgartirish shart emas.
