@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { useLang, type RoleId } from "@/lib/i18n";
 
 const ROLE_IDS: RoleId[] = ["direktor", "tarbiyachi", "otaona", "bola"];
@@ -9,10 +10,18 @@ export function LoginForm({ initialRole = "otaona" }: { initialRole?: RoleId }) 
   const { t } = useLang();
   const [role, setRole] = useState<RoleId>(initialRole);
   const [sent, setSent] = useState(false);
+  const router = useRouter();
+
+  // Hozircha namuna rejimi: tayyor kabinetlar to‘g‘ridan-to‘g‘ri ochiladi.
+  const READY: RoleId[] = ["direktor"];
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     // TODO: backend tayyor bo‘lgach — POST /api/auth/login { role, phone, password }
+    if (READY.includes(role)) {
+      router.push(`/${role}`);
+      return;
+    }
     setSent(true);
   };
 

@@ -29,6 +29,7 @@ Brauzerda oching: http://localhost:3000
 
 - **Bosh sahifa** (`/`): menyu, hero bloki, 4 ta rol kartasi, asosiy imkoniyatlar, ustunliklar, bolalar bo‘limi va aloqa bloki.
 - **Kirish sahifasi** (`/kirish?rol=direktor|tarbiyachi|otaona|bola`).
+- **Direktor kabineti** (`/direktor`): bosh panel, bolalar, guruhlar, xodimlar, davomat, to‘lovlar, menyu va kun tartibi, e’lonlar, statistika. Hozircha namuna ma’lumotlar bilan ishlaydi (`apps/web/lib/demo`), o‘zgarishlar brauzerda saqlanadi.
 - **Interaktivlik:**
   - til almashtirish (UZ / RU / EN), tanlangan til eslab qolinadi;
   - telefonda ochiladigan menyu;
@@ -40,7 +41,7 @@ Brauzerda oching: http://localhost:3000
 ## Bosqichlar
 
 1. ✅ Bosh sahifa dizayni
-2. ⬜ Direktor, tarbiyachi, ota-ona, bola kabinetlari dizayni
+2. 🟡 Kabinetlar: ✅ direktor · ⬜ tarbiyachi · ⬜ ota-ona · ⬜ bola
 3. ⬜ Backend: NestJS API, Prisma sxemasi, PostgreSQL
 4. ⬜ Rollar va ruxsatlar (ota-ona faqat o‘z farzandini ko‘radi)
 5. ⬜ Himoyalangan foto/video saqlash
