@@ -18,6 +18,11 @@ smart-bogcha/
 
 `apps/api` — NestJS + Prisma + PostgreSQL. Ishga tushirish yo‘riqnomasi: [apps/api/README.md](apps/api/README.md).
 
+## Tez ishga tushirish (Windows)
+
+- **`ishga-tushirish.bat`** — ikki marta bosing: server va sayt ishga tushadi, brauzer o‘zi ochiladi. To‘xtatish — ochilgan ikki oynani yoping.
+- **`yangilash.bat`** — yangi kodni GitHub’dan olish va kutubxonalarni yangilash.
+
 ## Tizimga kirish
 
 Server (`npm run dev:api`) va sayt (`npm run dev`) ikkalasi ishlab turganda, sayt **haqiqiy server bilan** ishlaydi: “Kirish” oynasida telefon va parol kiritiladi (namuna akkauntlar — `apps/api/README.md` da).
