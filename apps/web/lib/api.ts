@@ -7,7 +7,7 @@
 
 export const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api").replace(/\/$/, "");
 
-export type ApiRole = "DIRECTOR" | "TEACHER" | "PARENT";
+export type ApiRole = "DIRECTOR" | "TEACHER" | "PARENT" | "KID";
 
 export type SessionUser = {
   id: string;
@@ -17,7 +17,7 @@ export type SessionUser = {
   kindergarten: { id: string; name: string };
   staffId: string | null;
   groups: { id: string; name: string }[];
-  children: { id: string; firstName: string; lastName: string; groupId: string }[];
+  children: { id: string; firstName: string; lastName: string; groupId: string; hasKidPin?: boolean }[];
 };
 
 /** demo: true — server ishlatilmaydi, namuna ma'lumotlar brauzerda */
@@ -72,7 +72,8 @@ export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T
     throw new ApiError(0, "Server bilan aloqa yo‘q. Server ishga tushirilganini tekshiring (npm run dev:api).");
   }
 
-  if (res.status === 401 && path !== "/auth/login") {
+  // Kirish yo‘llarida (parol yoki rasm xato) sessiyani o‘chirmaymiz
+  if (res.status === 401 && !path.startsWith("/auth/")) {
     clearSession();
     if (typeof window !== "undefined") window.location.href = "/kirish";
   }
@@ -101,4 +102,20 @@ export async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
   return (await fetch(dataUrl)).blob();
 }
 
-export const HOME_OF: Record<ApiRole, string> = { DIRECTOR: "/direktor", TEACHER: "/tarbiyachi", PARENT: "/otaona" };
+export const HOME_OF: Record<ApiRole, string> = { DIRECTOR: "/direktor", TEACHER: "/tarbiyachi", PARENT: "/otaona", KID: "/bola" };
+
+/* ---------- Bolalar kirishi: qurilma ruxsati (chiqishda o‘chmaydi) ---------- */
+const DEVICE_KEY = "sb-kid-device";
+export function getKidDevice(): string | null {
+  try {
+    return localStorage.getItem(DEVICE_KEY);
+  } catch {
+    return null;
+  }
+}
+export function setKidDevice(token: string | null) {
+  try {
+    if (token) localStorage.setItem(DEVICE_KEY, token);
+    else localStorage.removeItem(DEVICE_KEY);
+  } catch {}
+}

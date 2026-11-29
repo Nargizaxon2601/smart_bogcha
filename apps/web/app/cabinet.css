@@ -544,3 +544,16 @@
 .cab-loading__row { display: flex; gap: 10px; justify-content: center; }
 .cab-toast { position: fixed; left: 50%; bottom: 24px; z-index: 300; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 14px 18px; border-radius: 16px; background: #a51d2d; color: #fff; font-weight: 700; box-shadow: 0 12px 30px rgba(0, 0, 0, .25); }
 .cab-toast button { border: 0; background: rgba(255, 255, 255, .2); color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 18px; }
+
+/* Ota-ona: bolalar kirishini sozlash */
+.kidacc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.kidacc__col { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.kidacc__step { font-weight: 700; color: #3a4466; }
+.kidacc__chosen { display: flex; gap: 10px; }
+.kidacc__chosen span { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 16px; border: 2px dashed #c3cadb; font-size: 30px; font-weight: 900; color: #a0a8c3; }
+.kidacc__grid { display: grid; grid-template-columns: repeat(3, 64px); gap: 8px; }
+.kidacc__pic { width: 64px; height: 64px; border-radius: 18px; border: 2px solid #e6e9f4; background: #fff; font-size: 32px; }
+.kidacc__pic:hover:not(:disabled) { border-color: var(--tone); }
+.kidacc__pic:disabled { opacity: .5; }
+.kidacc__note { font-size: 13.5px; line-height: 1.5; }
+@media (max-width: 800px) { .kidacc { grid-template-columns: minmax(0, 1fr); } }

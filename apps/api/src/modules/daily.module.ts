@@ -7,7 +7,7 @@ import { IsArray, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, Max
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { Access, toDate, todayTashkent } from "../common/access";
-import { AuthUser, CurrentUser, Roles } from "../auth/auth";
+import { AuthUser, CurrentUser, KidAllowed, Roles } from "../auth/auth";
 import { ATT_IN, ATT_OUT, PAY_IN, PAY_OUT, day } from "../common/mappers";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -217,8 +217,8 @@ export class DailyController {
   @Roles("DIRECTOR", "PARENT") @Post("payments/:id/pay") pay(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: PayDto) { return this.s.pay(u, id, d); }
   @Roles("DIRECTOR") @Post("payments/open-month/:month") openMonth(@CurrentUser() u: AuthUser, @Param("month") m: string) { return this.s.openMonth(u, m); }
 
-  @Get("kid/:childId/stars") stars(@CurrentUser() u: AuthUser, @Param("childId") c: string) { return this.s.stars(u, c); }
-  @Roles("PARENT") @Post("kid/:childId/stars") addStar(@CurrentUser() u: AuthUser, @Param("childId") c: string, @Body() d: StarDto) { return this.s.addStar(u, c, d); }
+  @KidAllowed() @Get("kid/:childId/stars") stars(@CurrentUser() u: AuthUser, @Param("childId") c: string) { return this.s.stars(u, c); }
+  @KidAllowed() @Roles("PARENT", "KID") @Post("kid/:childId/stars") addStar(@CurrentUser() u: AuthUser, @Param("childId") c: string, @Body() d: StarDto) { return this.s.addStar(u, c, d); }
 }
 
 @Module({ controllers: [DailyController], providers: [DailyService] })

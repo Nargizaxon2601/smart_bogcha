@@ -24,7 +24,7 @@ export function Roles() {
           const item = t.roles.items[r.id];
           return (
             <Reveal key={r.id} delay={i * 90}>
-              <Link href={`/kirish?rol=${r.id}`} className={`role-card role-card--${r.tone}`} aria-label={`${item.title} — ${t.roles.open}`}>
+              <Link href={r.id === "bola" ? "/bola-kirish" : `/kirish?rol=${r.id}`} className={`role-card role-card--${r.tone}`} aria-label={`${item.title} — ${t.roles.open}`}>
                 <span className="role-card__art">
                   <Image src={`/images/rollar/${r.id}.png`} alt="" width={360} height={126} className="role-card__img" />
                 </span>

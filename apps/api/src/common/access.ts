@@ -3,6 +3,7 @@
  *   • Direktor — o‘z bog‘chasidagi hamma narsani ko‘radi.
  *   • Tarbiyachi — faqat o‘zi tarbiyachi bo‘lgan guruh(lar)ni.
  *   • Ota-ona — faqat o‘z farzand(lar)ini.
+ *   • Bola (KID tokeni) — faqat o‘zini va faqat @KidAllowed yo‘llarda.
  * Har bir xizmat ma'lumot qaytarishdan oldin shu funksiyalardan o‘tadi.
  */
 import { ForbiddenException, Global, Injectable, Module, NotFoundException } from "@nestjs/common";
@@ -22,6 +23,10 @@ export class Access {
     if (u.role === "TEACHER") {
       return (await this.prisma.group.findMany({ where: { kindergartenId: u.kg, teacher: { userId: u.sub } }, select: { id: true } })).map((g) => g.id);
     }
+    if (u.role === "KID") {
+      const c = await this.prisma.child.findUnique({ where: { id: u.childId ?? "" }, select: { groupId: true } });
+      return c ? [c.groupId] : [];
+    }
     return (
       await this.prisma.child.findMany({ where: { guardians: { some: { userId: u.sub } } }, select: { groupId: true }, distinct: ["groupId"] })
     ).map((c) => c.groupId);
@@ -31,6 +36,7 @@ export class Access {
   childWhere(u: AuthUser): Prisma.ChildWhereInput {
     if (u.role === "DIRECTOR") return { kindergartenId: u.kg };
     if (u.role === "TEACHER") return { kindergartenId: u.kg, group: { teacher: { userId: u.sub } } };
+    if (u.role === "KID") return { id: u.childId ?? "__none__" };
     return { guardians: { some: { userId: u.sub } } };
   }
 

@@ -6,7 +6,7 @@ import { IsIn, IsInt, IsOptional, IsString, Matches, Max, Min, MinLength } from 
 import { Prisma, StaffPosition } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { Access, toDate } from "../common/access";
-import { AuthUser, CurrentUser, Roles, hashPassword, normalizePhone } from "../auth/auth";
+import { AuthUser, CurrentUser, KidAllowed, Roles, hashPassword, normalizePhone } from "../auth/auth";
 import { GENDER_IN, GENDER_OUT, POS_IN, POS_OUT, day } from "../common/mappers";
 
 /* ================= DTO ================= */
@@ -152,14 +152,14 @@ export class SchoolService {
 export class SchoolController {
   constructor(private s: SchoolService) {}
 
-  @Get("groups") groups(@CurrentUser() u: AuthUser) { return this.s.groups(u); }
+  @KidAllowed() @Get("groups") groups(@CurrentUser() u: AuthUser) { return this.s.groups(u); }
   @Roles("DIRECTOR") @Post("groups") createGroup(@CurrentUser() u: AuthUser, @Body() d: GroupDto) { return this.s.createGroup(u, d); }
   @Roles("DIRECTOR") @Patch("groups/:id") updateGroup(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: GroupPatchDto) { return this.s.updateGroup(u, id, d); }
 
   @Get("staff") staff(@CurrentUser() u: AuthUser) { return this.s.staff(u); }
   @Roles("DIRECTOR") @Post("staff") createStaff(@CurrentUser() u: AuthUser, @Body() d: StaffDto) { return this.s.createStaff(u, d); }
 
-  @Get("children") children(@CurrentUser() u: AuthUser, @Query("groupId") groupId?: string) { return this.s.children(u, groupId); }
+  @KidAllowed() @Get("children") children(@CurrentUser() u: AuthUser, @Query("groupId") groupId?: string) { return this.s.children(u, groupId); }
   @Roles("DIRECTOR") @Post("children") createChild(@CurrentUser() u: AuthUser, @Body() d: ChildDto) { return this.s.createChild(u, d); }
   @Roles("DIRECTOR") @Delete("children/:id") removeChild(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.s.removeChild(u, id); }
 }

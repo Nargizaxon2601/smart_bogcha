@@ -267,3 +267,24 @@
   .holiday { flex-wrap: wrap; }
   .pattern__item { width: 48px; height: 48px; font-size: 32px; }
 }
+
+/* Bolalar kirishi */
+.kid-login .kid-page { max-width: 760px; }
+.kid-login__box { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.kid-login__steps { margin: 0; padding: 18px 18px 18px 40px; border-radius: 24px; background: #fff; font-weight: 700; line-height: 1.6; font-size: 18px; box-shadow: 0 6px 18px rgba(31, 39, 71, .08); }
+.kid-login__kids { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; width: 100%; }
+.kid-login__kid { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 12px; border: 4px solid #fff; border-radius: 30px; background: color-mix(in srgb, var(--k) 18%, #fff); box-shadow: 0 8px 0 color-mix(in srgb, var(--k) 40%, #fff); font: inherit; color: var(--navy); }
+.kid-login__kid b { font-size: 26px; font-weight: 900; }
+.kid-login__kid small { font-weight: 700; color: #6b4a00; font-size: 13px; }
+.kid-login__kid:disabled { opacity: .55; }
+.kid-login__face { font-size: 72px; line-height: 1; }
+.kid-login__who { display: flex; align-items: center; gap: 14px; font-size: 30px; }
+.kid-login__who .kid-login__face { font-size: 56px; }
+.kid-login__dots { display: flex; gap: 14px; }
+.kid-login__dots span { display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 22px; background: #fff; border: 4px dashed #c3cadb; font-size: 40px; }
+.kid-login__dots span.on { border-style: solid; border-color: #ffc21a; animation: kidPop .25s; }
+.kid-login__dots--shake { animation: kidShake .4s; }
+.kid-login__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 110px)); gap: 14px; }
+.kid-login__pic { aspect-ratio: 1; border: 0; border-radius: 28px; background: #fff; font-size: 58px; box-shadow: 0 7px 0 #d5dbea; transition: transform .1s; }
+.kid-login__pic:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 2px 0 #d5dbea; }
+.kid-login__err { padding: 12px 18px; border-radius: 18px; background: #ffe8ea; color: #a51d2d; font-weight: 800; text-align: center; }

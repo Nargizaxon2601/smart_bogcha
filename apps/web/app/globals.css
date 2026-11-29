@@ -262,3 +262,8 @@ img { max-width: 100%; height: auto; }
 .login__demo { align-self: center; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: 14.5px; text-decoration: underline; cursor: pointer; padding: 6px; }
 .login__demo--hi { color: var(--violet-d); font-weight: 900; }
 .btn:disabled { opacity: .7; cursor: wait; transform: none; }
+.login__kid { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #fff6d6; border: 2px solid #ffe066; color: #5a3d00; }
+.login__kid > span:first-child { font-size: 32px; }
+.login__kid b { display: block; }
+.login__kid small { font-weight: 600; font-size: 13.5px; }
+.login__kid:hover { border-color: #ffc21a; }

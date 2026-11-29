@@ -69,6 +69,23 @@ const DAY_NO: Record<WeekDay, number> = { Dushanba: 1, Seshanba: 2, Chorshanba: 
 
 /* ---------- Serverdan barcha kerakli ma'lumotlarni yuklash ---------- */
 async function loadFromApi(role: ApiRole): Promise<DemoState> {
+  // Bola faqat o‘z profili va yulduzchalarini oladi
+  if (role === "KID") {
+    const [groups, children] = await Promise.all([api<Group[]>("/groups"), api<Child[]>("/children")]);
+    const kidStars: DemoState["kidStars"] = {};
+    const kidDaily: DemoState["kidDaily"] = {};
+    for (const c of children) {
+      const st = await api<{ bySection: Record<string, number>; byDay: Record<string, number> }>(`/kid/${c.id}/stars`);
+      kidStars[c.id] = st.bySection;
+      kidDaily[c.id] = st.byDay;
+    }
+    const emptyDay = { nonushta: "", tushlik: "", poldnik: "" };
+    return {
+      groups, children, staff: [], attendance: [], reports: [], assessments: [], announcements: [], schedule: [], messages: [], media: [], payments: [],
+      menu: { Dushanba: emptyDay, Seshanba: emptyDay, Chorshanba: emptyDay, Payshanba: emptyDay, Juma: emptyDay },
+      kidStars, kidDaily,
+    };
+  }
   const from = addDays(todayIso(), -120);
   const [groups, staff, children, attendance, reports, assessments, announcements, menu, schedule, messages, media, payments] = await Promise.all([
     api<Group[]>("/groups"),
@@ -121,7 +138,8 @@ async function loadFromApi(role: ApiRole): Promise<DemoState> {
   };
 }
 
-export function DemoProvider({ children, role }: { children: ReactNode; role: ApiRole }) {
+export function DemoProvider({ children, role }: { children: ReactNode; role: ApiRole | ApiRole[] }) {
+  const roleKey = (Array.isArray(role) ? role : [role]).join(",");
   const router = useRouter();
   const [state, setState] = useState<DemoState | null>(null);
   const [session, setSess] = useState<Session | null>(null);
@@ -145,8 +163,9 @@ export function DemoProvider({ children, role }: { children: ReactNode; role: Ap
   /* Sessiyani tekshirish va ma'lumotlarni yuklash */
   useEffect(() => {
     const s = getSession();
+    const main = roleKey.split(",")[0] as ApiRole;
     if (!s) {
-      router.replace(`/kirish?rol=${role === "DIRECTOR" ? "direktor" : role === "TEACHER" ? "tarbiyachi" : "otaona"}`);
+      router.replace(roleKey.includes("KID") ? "/bola-kirish" : `/kirish?rol=${main === "DIRECTOR" ? "direktor" : main === "TEACHER" ? "tarbiyachi" : "otaona"}`);
       return;
     }
     setSess(s);
@@ -160,7 +179,7 @@ export function DemoProvider({ children, role }: { children: ReactNode; role: Ap
       setState(loaded ? { ...seed, ...loaded } : seed);
       return;
     }
-    if (s.user.role !== role) {
+    if (!roleKey.split(",").includes(s.user.role)) {
       router.replace(HOME_OF[s.user.role]);
       return;
     }
@@ -168,7 +187,7 @@ export function DemoProvider({ children, role }: { children: ReactNode; role: Ap
     // Boshqalar kiritgan o‘zgarishlarni (masalan, yangi xabarlar) olish uchun har daqiqada yangilaymiz
     const t = setInterval(() => void reload(), 60_000);
     return () => clearInterval(t);
-  }, [role, router, reload]);
+  }, [roleKey, router, reload]);
 
   /* Namuna rejimida brauzerda saqlash */
   useEffect(() => {
@@ -328,8 +347,10 @@ export function DemoProvider({ children, role }: { children: ReactNode; role: Ap
       },
       reload: () => void reload(),
       logout: () => {
+        const cur = getSession();
+        const kid = !!cur && !cur.demo && cur.user.role === "KID";
         clearSession();
-        router.replace("/kirish");
+        router.replace(kid ? "/bola-kirish" : "/kirish");
       },
     }),
     // state.menu kerak bo‘ladi updateMenu uchun

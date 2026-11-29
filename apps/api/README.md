@@ -61,6 +61,17 @@ Davomat: tarbiyachi bugungi kunni belgilaydi, o‘tgan kunlarni faqat direktor o
 
 Rasmlar `uploads/` papkasida saqlanadi va **ochiq havola orqali emas**, faqat ruxsati bor foydalanuvchiga `/api/media/file/:nom` orqali beriladi.
 
+## Bolalar kirishi
+
+Bola telefon/parol yozmaydi. Ota-ona “Farzandim” sahifasida:
+1. bolaga **rasmli parol** (9 ta rasmdan 3 tasi) o‘rnatadi — `PUT /auth/kid-pin/:childId`;
+2. bola o‘ynaydigan qurilmada **bolalar kirishini yoqadi** — `POST /auth/kid-device` (1 yillik qurilma tokeni, faqat shu qurilmada saqlanadi).
+
+Bola `/bola-kirish` sahifasida o‘z rasmini va 3 ta rasmni bosadi — `POST /auth/kid-login` → 12 soatlik **KID** tokeni.
+KID tokeni bilan faqat `@KidAllowed()` belgilangan yo‘llar ochiq (o‘z profili, guruhi, yulduzchalar). 5 marta xato — 10 daqiqa bloklash.
+
+> Sxemaga `Child.kidPin` qo‘shilgan: yangilagandan keyin `npm run db:migrate` (nom: `kid_pin`).
+
 ## API qisqacha
 
 | Usul | Yo‘l | Kim |

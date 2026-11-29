@@ -9,7 +9,8 @@ import { useKid } from "./useKid";
 
 export function KidShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { state, child, totalStars, setChildId } = useKid();
+  const { state, child, totalStars, setChildId, session, logout } = useKid();
+  const isKid = !session.demo && session.user.role === "KID";
   const sec = sectionById(pathname.split("/")[2] ?? "");
   const isHome = pathname === "/bola";
 
@@ -19,7 +20,11 @@ export function KidShell({ children }: { children: ReactNode }) {
     <div className="kid" style={sec ? { ["--k" as string]: sec.color, ["--kbg" as string]: sec.bg } as React.CSSProperties : undefined}>
       <header className="kid-top">
         {isHome ? (
-          <Link href="/" className="kid-btn kid-btn--ghost" aria-label="Bosh sahifaga">⌂</Link>
+          isKid ? (
+            <button type="button" className="kid-btn kid-btn--ghost" onClick={logout} aria-label="Chiqish">🚪</button>
+          ) : (
+            <Link href="/otaona" className="kid-btn kid-btn--ghost" aria-label="Ota-ona kabinetiga">⌂</Link>
+          )
         ) : (
           <Link href="/bola" className="kid-btn" aria-label="Orqaga — barcha o‘yinlar">‹</Link>
         )}
@@ -31,7 +36,7 @@ export function KidShell({ children }: { children: ReactNode }) {
 
       <Fragment key={child.id}>{children}</Fragment>
 
-      {isHome && state.children.length > 1 && (
+      {isHome && !isKid && state.children.length > 1 && (
         <footer className="kid-demo">
           <label>
             Namuna: bola{" "}

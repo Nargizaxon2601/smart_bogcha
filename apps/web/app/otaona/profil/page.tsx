@@ -5,11 +5,12 @@ import { Icon } from "@/components/cabinet/icons";
 import { ageYears, fmtDate, fmtMoney, parseIso } from "@/lib/demo/format";
 import type { WeekDay } from "@/lib/demo/types";
 import { useParent } from "../useParent";
+import { KidAccess } from "@/components/cabinet/KidAccess";
 
 const DAYS: WeekDay[] = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma"];
 
 export default function ChildProfile() {
-  const { state, workday, child, childName, group, teacher } = useParent();
+  const { state, workday, child, childName, group, teacher, mode } = useParent();
   const helpers = state.staff.filter((s) => s.groupId === group.id && s.id !== teacher?.id);
   const nurse = state.staff.find((s) => s.position === "hamshira");
   const birth = parseIso(child.birthDate);
@@ -33,6 +34,8 @@ export default function ChildProfile() {
           </dl>
         </div>
       </Card>
+
+      <KidAccess child={child} allChildIds={state.children.map((c) => c.id)} demo={mode === "demo"} />
 
       <Card title="Kim bilan bog‘lanish mumkin">
         <ul className="cab-list">

@@ -36,7 +36,7 @@ import { SENDER_OUT } from "../common/mappers";
 export const UPLOAD_DIR = resolve(process.env.UPLOAD_DIR ?? "./uploads");
 if (!existsSync(UPLOAD_DIR)) mkdirSync(UPLOAD_DIR, { recursive: true });
 
-const SENDER_OF: Record<AuthUser["role"], Sender> = { DIRECTOR: "DIREKTOR", TEACHER: "TARBIYACHI", PARENT: "OTA_ONA" };
+const SENDER_OF: Record<AuthUser["role"], Sender> = { DIRECTOR: "DIREKTOR", TEACHER: "TARBIYACHI", PARENT: "OTA_ONA", KID: "OTA_ONA" }; // KID bu yo‘llarga kira olmaydi
 
 class AnnouncementDto {
   @IsString() @MaxLength(80) title: string;

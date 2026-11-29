@@ -55,8 +55,15 @@ export function LoginForm({ initialRole = "otaona" }: { initialRole?: RoleId }) 
         ))}
       </fieldset>
 
+      {role === "bola" && (
+        <a href="/bola-kirish" className="login__kid">
+          <span aria-hidden="true">🧒</span>
+          <span><b>Bola rasmli parol bilan kiradi</b><small>Bolalar kirishiga o‘tish (ota-ona oldin ruxsat bergan qurilmada)</small></span>
+        </a>
+      )}
+
       <label className="field">
-        <span className="login__label">{t.modal.phone}</span>
+        <span className="login__label">{role === "bola" ? "Yoki ota-ona telefoni" : t.modal.phone}</span>
         <input type="tel" name="phone" placeholder="+998 __ ___ __ __" autoComplete="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} />
       </label>
       <label className="field">
