@@ -3,26 +3,44 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useLang, type RoleId } from "@/lib/i18n";
+import { api, setSession, HOME_OF, type ApiRole, type SessionUser } from "@/lib/api";
 
 const ROLE_IDS: RoleId[] = ["direktor", "tarbiyachi", "otaona", "bola"];
+const API_ROLE: Record<RoleId, ApiRole> = { direktor: "DIRECTOR", tarbiyachi: "TEACHER", otaona: "PARENT", bola: "PARENT" };
 
 export function LoginForm({ initialRole = "otaona" }: { initialRole?: RoleId }) {
   const { t } = useLang();
-  const [role, setRole] = useState<RoleId>(initialRole);
-  const [sent, setSent] = useState(false);
   const router = useRouter();
+  const [role, setRole] = useState<RoleId>(initialRole);
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [offline, setOffline] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  // Hozircha namuna rejimi: tayyor kabinetlar to‘g‘ridan-to‘g‘ri ochiladi.
-  const READY: RoleId[] = ["direktor", "tarbiyachi", "otaona", "bola"];
-
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    // TODO: backend tayyor bo‘lgach — POST /api/auth/login { role, phone, password }
-    if (READY.includes(role)) {
-      router.push(`/${role}`);
-      return;
+    setBusy(true);
+    setError("");
+    setOffline(false);
+    try {
+      const res = await api<{ token: string; user: SessionUser }>("/auth/login", { body: { phone, password } });
+      setSession({ token: res.token, user: res.user });
+      // Rol akkauntning o‘zidan olinadi; ota-ona "Bola uchun"ni tanlagan bo‘lsa — bolalar olamiga
+      const target = res.user.role === "PARENT" && role === "bola" ? "/bola" : HOME_OF[res.user.role];
+      router.push(target);
+    } catch (err) {
+      const msg = (err as Error).message;
+      setError(msg);
+      setOffline(msg.startsWith("Server bilan aloqa yo‘q"));
+      setBusy(false);
     }
-    setSent(true);
+  };
+
+  /** Serversiz namoyish (dars uchun): namuna ma'lumotlar brauzerda */
+  const demo = () => {
+    setSession({ demo: true, role: API_ROLE[role] });
+    router.push(`/${role}`);
   };
 
   return (
@@ -39,15 +57,22 @@ export function LoginForm({ initialRole = "otaona" }: { initialRole?: RoleId }) 
 
       <label className="field">
         <span className="login__label">{t.modal.phone}</span>
-        <input type="tel" name="phone" placeholder="+998 __ ___ __ __" autoComplete="tel" required />
+        <input type="tel" name="phone" placeholder="+998 __ ___ __ __" autoComplete="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} />
       </label>
       <label className="field">
         <span className="login__label">{t.modal.password}</span>
-        <input type="password" name="password" autoComplete="current-password" required />
+        <input type="password" name="password" autoComplete="current-password" required minLength={4} value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
 
-      <button type="submit" className="btn btn--primary btn--lg btn--block">{t.modal.submit}</button>
-      {sent && <p className="login__note" role="status">{t.modal.note}</p>}
+      {error && <p className="login__error" role="alert">{error}</p>}
+
+      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy}>
+        {busy ? "Tekshirilmoqda…" : t.modal.submit}
+      </button>
+
+      <button type="button" className={`login__demo ${offline ? "login__demo--hi" : ""}`} onClick={demo}>
+        Serversiz ko‘rish — namuna rejimi
+      </button>
     </form>
   );
 }

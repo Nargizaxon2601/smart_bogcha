@@ -44,7 +44,7 @@ export default function ChildrenPage() {
       parentPhone: String(f.get("parentPhone")).trim(),
       enrolledAt: todayIso(),
       monthlyFee: Number(f.get("monthlyFee")) || 0,
-    });
+    }, { parentPassword: String(f.get("parentPassword") ?? "") || undefined });
     setOpen(false);
   };
 
@@ -155,6 +155,11 @@ export default function ChildrenPage() {
           </div>
           <label className="field"><span className="login__label">Ota-ona F.I.Sh.</span><input name="parentName" required /></label>
           <label className="field"><span className="login__label">Ota-ona telefoni</span><input type="tel" name="parentPhone" placeholder="+998 90 123 45 67" required /></label>
+          <label className="field">
+            <span className="login__label">Ota-ona uchun boshlang‘ich parol</span>
+            <input type="text" name="parentPassword" minLength={6} placeholder="Kamida 6 belgi" autoComplete="off" />
+            <small className="cab-muted">Ota-ona shu telefon va parol bilan kiradi. Ota-ona tizimda allaqachon bo‘lsa (boshqa farzandi orqali), bo‘sh qoldiring.</small>
+          </label>
           <button type="submit" className="btn btn--primary btn--lg btn--block">Saqlash</button>
         </form>
       </Dialog>

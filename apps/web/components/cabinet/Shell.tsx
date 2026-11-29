@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { LogoMark } from "../Icons";
 import { Icon, type IconName } from "./icons";
 import { initials } from "@/lib/demo/format";
+import { clearSession, getSession } from "@/lib/api";
 
 export type NavItem = { href: string; label: string; icon: IconName; badge?: number };
 
@@ -25,6 +26,8 @@ type Props = {
 export function Shell({ tone, roleLabel, userName, art, nav, switcher, children }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [isDemo, setIsDemo] = useState(false);
+  useEffect(() => setIsDemo(!!getSession()?.demo), []);
 
   useEffect(() => setOpen(false), [pathname]);
 
@@ -56,7 +59,7 @@ export function Shell({ tone, roleLabel, userName, art, nav, switcher, children 
         <div className="cab-side__art">
           <Image src={art} alt="" width={360} height={126} />
         </div>
-        <Link href="/" className="cab-nav__link cab-nav__exit">
+        <Link href="/kirish" className="cab-nav__link cab-nav__exit" onClick={() => clearSession()}>
           <Icon name="logout" />
           <span>Chiqish</span>
         </Link>
@@ -85,10 +88,12 @@ export function Shell({ tone, roleLabel, userName, art, nav, switcher, children 
             </span>
           </div>
         </header>
-        <div className="cab-demo-note">
-          <span>Namuna ma’lumotlar bilan ishlayapti. Kiritgan o‘zgarishlaringiz shu brauzerda saqlanadi.</span>
-          {switcher}
-        </div>
+        {(isDemo || switcher) && (
+          <div className="cab-demo-note">
+            {isDemo && <span>Namuna rejimi: server ishlatilmayapti, o‘zgarishlar faqat shu brauzerda saqlanadi.</span>}
+            {switcher}
+          </div>
+        )}
         <main className="cab-content">{children}</main>
       </div>
     </div>

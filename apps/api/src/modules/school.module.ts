@@ -3,6 +3,7 @@
  */
 import { Body, Controller, Delete, Get, Injectable, Module, Param, Patch, Post, Query, BadRequestException } from "@nestjs/common";
 import { IsIn, IsInt, IsOptional, IsString, Matches, Max, Min, MinLength } from "class-validator";
+import { Prisma, StaffPosition } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { Access, toDate } from "../common/access";
 import { AuthUser, CurrentUser, Roles, hashPassword, normalizePhone } from "../auth/auth";
@@ -66,8 +67,13 @@ export class SchoolService {
     return this.prisma.group.update({ where: { id }, data: d });
   }
 
+  /** Ota-ona faqat farzandi guruhidagi xodimlarni va umumiy xodimlarni (metodist, hamshira) ko‘radi */
   async staff(u: AuthUser) {
-    const list = await this.prisma.staff.findMany({ where: { kindergartenId: u.kg }, orderBy: { fullName: "asc" } });
+    const where: Prisma.StaffWhereInput =
+      u.role === "PARENT"
+        ? { kindergartenId: u.kg, OR: [{ groupId: { in: await this.access.groupIds(u) } }, { position: { in: ["METODIST", "HAMSHIRA"] as StaffPosition[] } }] }
+        : { kindergartenId: u.kg };
+    const list = await this.prisma.staff.findMany({ where, orderBy: { fullName: "asc" } });
     return list.map((s) => ({ id: s.id, fullName: s.fullName, position: POS_OUT[s.position], phone: s.phone, groupId: s.groupId, hiredAt: day(s.hiredAt), hasLogin: !!s.userId }));
   }
 
@@ -150,7 +156,7 @@ export class SchoolController {
   @Roles("DIRECTOR") @Post("groups") createGroup(@CurrentUser() u: AuthUser, @Body() d: GroupDto) { return this.s.createGroup(u, d); }
   @Roles("DIRECTOR") @Patch("groups/:id") updateGroup(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: GroupPatchDto) { return this.s.updateGroup(u, id, d); }
 
-  @Roles("DIRECTOR", "TEACHER") @Get("staff") staff(@CurrentUser() u: AuthUser) { return this.s.staff(u); }
+  @Get("staff") staff(@CurrentUser() u: AuthUser) { return this.s.staff(u); }
   @Roles("DIRECTOR") @Post("staff") createStaff(@CurrentUser() u: AuthUser, @Body() d: StaffDto) { return this.s.createStaff(u, d); }
 
   @Get("children") children(@CurrentUser() u: AuthUser, @Query("groupId") groupId?: string) { return this.s.children(u, groupId); }

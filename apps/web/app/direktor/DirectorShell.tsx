@@ -5,7 +5,7 @@ import { Shell, type NavItem } from "@/components/cabinet/Shell";
 import { useDemo } from "@/lib/demo/store";
 
 export function DirectorShell({ children }: { children: ReactNode }) {
-  const { state, currentMonth } = useDemo();
+  const { state, currentMonth, session } = useDemo();
   const unpaid = state.payments.filter((p) => p.month === currentMonth && !p.paidAt).length;
 
   const nav: NavItem[] = [
@@ -21,7 +21,7 @@ export function DirectorShell({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <Shell tone="blue" roleLabel="Direktor" userName="Direktor" art="/images/rollar/direktor.png" nav={nav}>
+    <Shell tone="blue" roleLabel="Direktor" userName={!session.demo ? session.user.fullName : "Direktor"} art="/images/rollar/direktor.png" nav={nav}>
       {children}
     </Shell>
   );

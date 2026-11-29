@@ -31,6 +31,7 @@ export function TeacherShell({ children }: { children: ReactNode }) {
       art="/images/rollar/tarbiyachi.png"
       nav={nav}
       switcher={
+        teachers.length > 1 && (
         <label className="cab-switch">
           <span>Namuna: tarbiyachi</span>
           <select className="cab-select" value={teacher.id} onChange={(e) => setTeacherId(e.target.value)} aria-label="Qaysi tarbiyachi sifatida ko‘rish">
@@ -44,6 +45,7 @@ export function TeacherShell({ children }: { children: ReactNode }) {
             })}
           </select>
         </label>
+        )
       }
     >
       {/* Tarbiyachi almashganda sahifalar yangidan ochiladi */}

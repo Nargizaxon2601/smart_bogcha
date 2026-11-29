@@ -36,9 +36,12 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
 export function useTeacher() {
   const demo = useDemo();
   const { teacherId, setTeacherId } = useContext(TeacherCtx);
-  const { state } = demo;
-  const teachers = state.staff.filter((s) => s.position === "tarbiyachi");
-  const teacher = teachers.find((s) => s.id === teacherId) ?? teachers[0] ?? state.staff[0];
+  const { state, session } = demo;
+  // API rejimida — tizimga kirgan tarbiyachining o‘zi; namuna rejimida — tanlangan
+  const ownId = !session.demo ? session.user.staffId : null;
+  const allTeachers = state.staff.filter((s) => s.position === "tarbiyachi");
+  const teachers = ownId ? allTeachers.filter((s) => s.id === ownId) : allTeachers;
+  const teacher = teachers.find((s) => s.id === (ownId ?? teacherId)) ?? teachers[0] ?? state.staff[0];
   const group =
     state.groups.find((g) => g.teacherId === teacher.id) ??
     state.groups.find((g) => g.id === teacher.groupId) ??

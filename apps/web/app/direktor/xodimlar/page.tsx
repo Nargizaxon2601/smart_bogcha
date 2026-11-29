@@ -26,7 +26,7 @@ export default function StaffPage() {
       phone: String(f.get("phone")).trim(),
       groupId: g || null,
       hiredAt: todayIso(),
-    });
+    }, { password: String(f.get("password") ?? "") || undefined });
     setOpen(false);
   };
 
@@ -81,6 +81,11 @@ export default function StaffPage() {
             </label>
           </div>
           <label className="field"><span className="login__label">Telefon</span><input type="tel" name="phone" placeholder="+998 90 123 45 67" required /></label>
+          <label className="field">
+            <span className="login__label">Tizimga kirish paroli (ixtiyoriy)</span>
+            <input type="text" name="password" minLength={6} placeholder="Kamida 6 belgi" autoComplete="off" />
+            <small className="cab-muted">Tarbiyachi kabinetiga kirishi uchun to‘ldiring. Oshpaz kabi xodimlar uchun bo‘sh qoldiring.</small>
+          </label>
           <button type="submit" className="btn btn--primary btn--lg btn--block">Saqlash</button>
         </form>
       </Dialog>

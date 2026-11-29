@@ -31,7 +31,7 @@ export function KidShell({ children }: { children: ReactNode }) {
 
       <Fragment key={child.id}>{children}</Fragment>
 
-      {isHome && (
+      {isHome && state.children.length > 1 && (
         <footer className="kid-demo">
           <label>
             Namuna: bola{" "}

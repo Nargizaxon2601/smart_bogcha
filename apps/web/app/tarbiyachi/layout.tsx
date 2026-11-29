@@ -8,7 +8,7 @@ export const metadata = { title: "Tarbiyachi kabineti — Smart Bog‘cha" };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <DemoProvider>
+    <DemoProvider role="TEACHER">
       <TeacherProvider>
         <TeacherShell>{children}</TeacherShell>
       </TeacherProvider>

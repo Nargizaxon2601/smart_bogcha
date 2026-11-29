@@ -18,6 +18,13 @@ smart-bogcha/
 
 `apps/api` — NestJS + Prisma + PostgreSQL. Ishga tushirish yo‘riqnomasi: [apps/api/README.md](apps/api/README.md).
 
+## Tizimga kirish
+
+Server (`npm run dev:api`) va sayt (`npm run dev`) ikkalasi ishlab turganda, sayt **haqiqiy server bilan** ishlaydi: “Kirish” oynasida telefon va parol kiritiladi (namuna akkauntlar — `apps/api/README.md` da).
+Server ishlamasa, kirish oynasidagi **“Serversiz ko‘rish — namuna rejimi”** orqali namuna ma’lumotlar bilan ko‘rish mumkin.
+
+Server manzili boshqa bo‘lsa, `apps/web/.env.local` faylida: `NEXT_PUBLIC_API_URL=http://manzil:4000/api`.
+
 ## Ishga tushirish (veb)
 
 Kerak: **Node.js 18.18+** (tavsiya: 20 yoki 22).
@@ -49,7 +56,7 @@ Brauzerda oching: http://localhost:3000
 
 1. ✅ Bosh sahifa dizayni
 2. ✅ Kabinetlar: ✅ direktor · ✅ tarbiyachi · ✅ ota-ona · ✅ bola
-3. ✅ Backend: NestJS API, Prisma sxemasi, PostgreSQL (kabinetlarni ulash — keyingi qadam)
+3. ✅ Backend: NestJS API, Prisma, PostgreSQL — kabinetlar ulangan
 4. ✅ Rollar va ruxsatlar (ota-ona faqat o‘z farzandini ko‘radi)
 5. 🟡 Himoyalangan foto saqlash (video — keyin)
 6. ⬜ Mobil ilova (Flutter)

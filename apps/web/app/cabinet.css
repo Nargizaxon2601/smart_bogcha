@@ -536,3 +536,11 @@
 }
 .kid-hero__play { padding: 6px 14px; border-radius: 999px; background: #fff4cc; color: #6b4a00; font-weight: 900; font-size: 14px; }
 .kid-hero__play:hover { background: #ffe066; }
+
+/* Yuklash xatosi va xabar oynasi */
+.cab-loading--error { flex-direction: column; text-align: center; padding: 24px; }
+.cab-loading--error b { font-size: 22px; color: var(--navy); }
+.cab-loading--error span { max-width: 520px; }
+.cab-loading__row { display: flex; gap: 10px; justify-content: center; }
+.cab-toast { position: fixed; left: 50%; bottom: 24px; z-index: 300; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 14px 18px; border-radius: 16px; background: #a51d2d; color: #fff; font-weight: 700; box-shadow: 0 12px 30px rgba(0, 0, 0, .25); }
+.cab-toast button { border: 0; background: rgba(255, 255, 255, .2); color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 18px; }

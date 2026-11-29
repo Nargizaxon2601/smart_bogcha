@@ -5,7 +5,7 @@ import { Shell, type NavItem } from "@/components/cabinet/Shell";
 import { useParent } from "./useParent";
 
 export function ParentShell({ children }: { children: ReactNode }) {
-  const { state, currentMonth, child, childName, setChildId } = useParent();
+  const { state, currentMonth, child, childName, setChildId, mode } = useParent();
   const unread = state.messages.filter((m) => m.childId === child.id && m.from !== "ota-ona" && !m.read).length;
   const debt = state.payments.filter((p) => p.childId === child.id && !p.paidAt && p.month <= currentMonth).length;
 
@@ -29,8 +29,9 @@ export function ParentShell({ children }: { children: ReactNode }) {
       art="/images/rollar/otaona.png"
       nav={nav}
       switcher={
+        state.children.length > 1 && (
         <label className="cab-switch">
-          <span>Namuna: farzand</span>
+          <span>{mode === "demo" ? "Namuna: farzand" : "Farzandim"}</span>
           <select className="cab-select" value={child.id} onChange={(e) => setChildId(e.target.value)} aria-label="Qaysi bolaning ota-onasi sifatida ko‘rish">
             {state.groups.map((g) => (
               <optgroup key={g.id} label={g.name}>
@@ -45,6 +46,7 @@ export function ParentShell({ children }: { children: ReactNode }) {
             ))}
           </select>
         </label>
+        )
       }
     >
       <Fragment key={child.id}>

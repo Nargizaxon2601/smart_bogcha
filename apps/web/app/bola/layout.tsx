@@ -8,7 +8,7 @@ export const metadata = { title: "Bolalar olami — Smart Bog‘cha" };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <DemoProvider>
+    <DemoProvider role="PARENT">
       {/* Bola profili ota-ona profili bilan bir xil (ota-ona telefonida yoki planshetda ochiladi) */}
       <ParentProvider>
         <KidShell>{children}</KidShell>

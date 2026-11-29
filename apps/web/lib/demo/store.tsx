@@ -1,14 +1,18 @@
 "use client";
 
 /*
- * Namuna ma'lumotlar ombori (store). Brauzerning localStorage'ida saqlanadi,
- * shuning uchun qo‘shgan bolangiz yoki yuborgan e'loningiz sahifa yangilanganda
- * ham qoladi. Backend tayyor bo‘lgach, shu funksiyalar API so‘rovlariga almashtiriladi.
+ * Ma'lumotlar ombori (store). Ikki rejimda ishlaydi:
+ *  • API rejimi — foydalanuvchi tizimga kirgan: ma'lumotlar serverdan (apps/api) olinadi,
+ *    har bir amal serverga yuboriladi. Ekran darhol yangilanadi, server rad etsa — qaytariladi.
+ *  • Namuna rejimi — server ishlatilmaydi, ma'lumotlar brauzerda (dars va namoyish uchun).
+ * Sahifalar ikkala rejimda ham bir xil useDemo() dan foydalanadi.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import type { Announcement, Assessment, Attendance, AttendanceStatus, Child, DailyReport, Group, MediaPost, Message, Payment, ScheduleItem, Sender, Staff, WeekDay, WeekMenu } from "./types";
 import { buildSeed } from "./seed";
-import { lastWorkdays, monthKey, todayIso, uid } from "./format";
+import { addDays, lastWorkdays, monthKey, todayIso, uid } from "./format";
+import { api, clearSession, dataUrlToBlob, getSession, HOME_OF, mediaUrl, type ApiRole, type Session } from "../api";
 
 const KEY = "sb-demo-v1";
 
@@ -32,11 +36,11 @@ export type DemoState = {
 };
 
 type Actions = {
-  addChild: (c: Omit<Child, "id">) => void;
+  addChild: (c: Omit<Child, "id">, extra?: { parentPassword?: string }) => void;
   removeChild: (id: string) => void;
   addGroup: (g: Omit<Group, "id">) => void;
   updateGroup: (id: string, patch: Partial<Group>) => void;
-  addStaff: (s: Omit<Staff, "id">) => void;
+  addStaff: (s: Omit<Staff, "id">, extra?: { password?: string }) => void;
   setAttendance: (childId: string, date: string, status: AttendanceStatus) => void;
   clearAttendance: (childId: string, date: string) => void;
   markPaid: (paymentId: string, method: NonNullable<Payment["method"]>) => void;
@@ -53,106 +57,300 @@ type Actions = {
   saveAssessment: (a: Assessment) => void;
   addStar: (childId: string, section: string, n?: number) => void;
   reset: () => void;
+  reload: () => void;
+  logout: () => void;
 };
 
-type Ctx = { state: DemoState; workday: string; currentMonth: string } & Actions;
+type Ctx = { state: DemoState; workday: string; currentMonth: string; mode: "api" | "demo"; session: Session } & Actions;
 
 const DemoContext = createContext<Ctx | null>(null);
 
-export function DemoProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<DemoState | null>(null);
+const DAY_NO: Record<WeekDay, number> = { Dushanba: 1, Seshanba: 2, Chorshanba: 3, Payshanba: 4, Juma: 5 };
 
-  useEffect(() => {
-    let loaded: DemoState | null = null;
+/* ---------- Serverdan barcha kerakli ma'lumotlarni yuklash ---------- */
+async function loadFromApi(role: ApiRole): Promise<DemoState> {
+  const from = addDays(todayIso(), -120);
+  const [groups, staff, children, attendance, reports, assessments, announcements, menu, schedule, messages, media, payments] = await Promise.all([
+    api<Group[]>("/groups"),
+    api<Staff[]>("/staff"),
+    api<Child[]>("/children"),
+    api<Attendance[]>(`/attendance?from=${from}`),
+    api<DailyReport[]>(`/reports?from=${from}`),
+    api<Assessment[]>("/assessments"),
+    api<Announcement[]>("/announcements"),
+    api<WeekMenu>("/menu"),
+    api<ScheduleItem[]>("/schedule"),
+    api<Message[]>("/messages"),
+    api<MediaPost[]>("/media"),
+    role === "TEACHER" ? Promise.resolve([] as Payment[]) : api<Payment[]>("/payments"),
+  ]);
+
+  const kidStars: DemoState["kidStars"] = {};
+  const kidDaily: DemoState["kidDaily"] = {};
+  if (role === "PARENT") {
+    await Promise.all(
+      children.map(async (c) => {
+        const s = await api<{ bySection: Record<string, number>; byDay: Record<string, number> }>(`/kid/${c.id}/stars`);
+        kidStars[c.id] = s.bySection;
+        kidDaily[c.id] = s.byDay;
+      }),
+    );
+  }
+
+  // Menyuda biror kun bo‘lmasa, bo‘sh qiymat bilan to‘ldiramiz
+  const fullMenu = { ...menu } as WeekMenu;
+  (Object.keys(DAY_NO) as WeekDay[]).forEach((d) => {
+    if (!fullMenu[d]) fullMenu[d] = { nonushta: "", tushlik: "", poldnik: "" };
+  });
+
+  return {
+    groups,
+    staff,
+    children,
+    attendance,
+    reports,
+    assessments,
+    announcements,
+    menu: fullMenu,
+    schedule,
+    messages,
+    media: media.map((m) => ({ ...m, images: m.images.map(mediaUrl) })),
+    payments,
+    kidStars,
+    kidDaily,
+  };
+}
+
+export function DemoProvider({ children, role }: { children: ReactNode; role: ApiRole }) {
+  const router = useRouter();
+  const [state, setState] = useState<DemoState | null>(null);
+  const [session, setSess] = useState<Session | null>(null);
+  const [error, setError] = useState("");
+  const [fatal, setFatal] = useState("");
+  const mode: "api" | "demo" = session && !session.demo ? "api" : "demo";
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+
+  const reload = useCallback(async () => {
+    const s = getSession();
+    if (!s || s.demo) return;
     try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) loaded = JSON.parse(raw) as DemoState;
-    } catch {}
-    // Eski saqlangan ma'lumotda yangi bo‘limlar bo‘lmasa — namunadan to‘ldiramiz
-    const seed = { ...buildSeed(), kidStars: {} as DemoState["kidStars"], kidDaily: {} as DemoState["kidDaily"] };
-    setState(loaded ? { ...seed, ...loaded } : seed);
+      setState(await loadFromApi(s.user.role));
+      setFatal("");
+    } catch (e) {
+      setFatal((e as Error).message);
+    }
   }, []);
 
+  /* Sessiyani tekshirish va ma'lumotlarni yuklash */
   useEffect(() => {
-    if (!state) return;
+    const s = getSession();
+    if (!s) {
+      router.replace(`/kirish?rol=${role === "DIRECTOR" ? "direktor" : role === "TEACHER" ? "tarbiyachi" : "otaona"}`);
+      return;
+    }
+    setSess(s);
+    if (s.demo) {
+      let loaded: DemoState | null = null;
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) loaded = JSON.parse(raw) as DemoState;
+      } catch {}
+      const seed = { ...buildSeed(), kidStars: {} as DemoState["kidStars"], kidDaily: {} as DemoState["kidDaily"] };
+      setState(loaded ? { ...seed, ...loaded } : seed);
+      return;
+    }
+    if (s.user.role !== role) {
+      router.replace(HOME_OF[s.user.role]);
+      return;
+    }
+    void reload();
+    // Boshqalar kiritgan o‘zgarishlarni (masalan, yangi xabarlar) olish uchun har daqiqada yangilaymiz
+    const t = setInterval(() => void reload(), 60_000);
+    return () => clearInterval(t);
+  }, [role, router, reload]);
+
+  /* Namuna rejimida brauzerda saqlash */
+  useEffect(() => {
+    if (!state || mode !== "demo") return;
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
     } catch {}
-  }, [state]);
+  }, [state, mode]);
 
   const update = useCallback((fn: (s: DemoState) => DemoState) => setState((s) => (s ? fn(s) : s)), []);
 
-  const actions: Actions = useMemo(
-    () => ({
-      addChild: (c) =>
-        update((s) => {
-          const child: Child = { ...c, id: uid("c") };
-          const pay: Payment = { id: uid("p"), childId: child.id, month: monthKey(), amount: child.monthlyFee, paidAt: null, method: null };
-          return { ...s, children: [...s.children, child], payments: [...s.payments, pay] };
-        }),
-      removeChild: (id) =>
-        update((s) => ({
-          ...s,
-          children: s.children.filter((c) => c.id !== id),
-          attendance: s.attendance.filter((a) => a.childId !== id),
-          payments: s.payments.filter((p) => p.childId !== id),
-        })),
-      addGroup: (g) => update((s) => ({ ...s, groups: [...s.groups, { ...g, id: uid("g") }] })),
-      updateGroup: (id, patch) => update((s) => ({ ...s, groups: s.groups.map((g) => (g.id === id ? { ...g, ...patch } : g)) })),
-      addStaff: (st) => update((s) => ({ ...s, staff: [...s.staff, { ...st, id: uid("s") }] })),
-      setAttendance: (childId, date, status) =>
-        update((s) => {
-          const now = new Date();
-          const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-          const rest = s.attendance.filter((a) => !(a.childId === childId && a.date === date));
-          const prev = s.attendance.find((a) => a.childId === childId && a.date === date);
-          const rec: Attendance = { childId, date, status, ...(status === "keldi" ? { checkIn: prev?.checkIn ?? time, checkOut: prev?.checkOut } : {}) };
-          return { ...s, attendance: [...rest, rec] };
-        }),
-      clearAttendance: (childId, date) =>
-        update((s) => ({ ...s, attendance: s.attendance.filter((a) => !(a.childId === childId && a.date === date)) })),
-      markPaid: (paymentId, method) =>
-        update((s) => ({
-          ...s,
-          payments: s.payments.map((p) => (p.id === paymentId ? { ...p, paidAt: new Date().toISOString().slice(0, 10), method } : p)),
-        })),
-      addAnnouncement: (a) =>
-        update((s) => ({ ...s, announcements: [{ ...a, id: uid("a"), createdAt: new Date().toISOString() }, ...s.announcements] })),
-      removeAnnouncement: (id) => update((s) => ({ ...s, announcements: s.announcements.filter((a) => a.id !== id) })),
-      updateMenu: (day, meal, value) => update((s) => ({ ...s, menu: { ...s.menu, [day]: { ...s.menu[day], [meal]: value } } })),
-      updateSchedule: (items) => update((s) => ({ ...s, schedule: items })),
-      setCheckOut: (childId, date, time) =>
-        update((s) => ({ ...s, attendance: s.attendance.map((a) => (a.childId === childId && a.date === date ? { ...a, checkOut: time } : a)) })),
-      saveReport: (rep) =>
-        update((s) => ({
-          ...s,
-          reports: [...s.reports.filter((x) => !(x.childId === rep.childId && x.date === rep.date)), { ...rep, updatedAt: new Date().toISOString() }],
-        })),
-      addMedia: (m) => update((s) => ({ ...s, media: [{ ...m, id: uid("m"), createdAt: new Date().toISOString() }, ...s.media] })),
-      removeMedia: (id) => update((s) => ({ ...s, media: s.media.filter((m) => m.id !== id) })),
-      sendMessage: (childId, from, text) =>
-        update((s) => ({ ...s, messages: [...s.messages, { id: uid("msg"), childId, from, text, at: new Date().toISOString(), read: false }] })),
-      markRead: (childId, reader) =>
-        update((s) => ({ ...s, messages: s.messages.map((m) => (m.childId === childId && m.from !== reader && !m.read ? { ...m, read: true } : m)) })),
-      saveAssessment: (a) =>
-        update((s) => ({ ...s, assessments: [...s.assessments.filter((x) => !(x.childId === a.childId && x.month === a.month)), a] })),
-      addStar: (childId, section, n = 1) =>
-        update((s) => {
-          const mine = s.kidStars?.[childId] ?? {};
-          const day = todayIso();
-          const daily = s.kidDaily?.[childId] ?? {};
-          return {
-            ...s,
-            kidStars: { ...s.kidStars, [childId]: { ...mine, [section]: (mine[section] ?? 0) + n } },
-            kidDaily: { ...s.kidDaily, [childId]: { ...daily, [day]: (daily[day] ?? 0) + n } },
-          };
-        }),
-      reset: () => setState({ ...buildSeed(), kidStars: {}, kidDaily: {} }),
-    }),
-    [update]
+  /** Ekranni darhol yangilaymiz va serverga yuboramiz; xato bo‘lsa — xabar va qayta yuklash */
+  const sync = useCallback(
+    (local: (s: DemoState) => DemoState, remote: () => Promise<unknown>, reloadAfter = false) => {
+      update(local);
+      if (modeRef.current !== "api") return;
+      remote()
+        .then(() => reloadAfter && reload())
+        .catch((e: Error) => {
+          setError(e.message);
+          void reload();
+        });
+    },
+    [update, reload],
   );
 
-  if (!state) {
+  const actions: Actions = useMemo(
+    () => ({
+      addChild: (c, extra) =>
+        sync(
+          (s) => {
+            const child: Child = { ...c, id: uid("c") };
+            const pay: Payment = { id: uid("p"), childId: child.id, month: monthKey(), amount: child.monthlyFee, paidAt: null, method: null };
+            return { ...s, children: [...s.children, child], payments: [...s.payments, pay] };
+          },
+          () => api("/children", { body: { ...c, enrolledAt: undefined, parentPassword: extra?.parentPassword } }),
+          true,
+        ),
+      removeChild: (id) =>
+        sync(
+          (s) => ({
+            ...s,
+            children: s.children.filter((c) => c.id !== id),
+            attendance: s.attendance.filter((a) => a.childId !== id),
+            payments: s.payments.filter((p) => p.childId !== id),
+          }),
+          () => api(`/children/${id}`, { method: "DELETE" }),
+        ),
+      addGroup: (g) => sync((s) => ({ ...s, groups: [...s.groups, { ...g, id: uid("g") }] }), () => api("/groups", { body: g }), true),
+      updateGroup: (id, patch) =>
+        sync((s) => ({ ...s, groups: s.groups.map((g) => (g.id === id ? { ...g, ...patch } : g)) }), () => api(`/groups/${id}`, { method: "PATCH", body: patch })),
+      addStaff: (st, extra) =>
+        sync(
+          (s) => ({ ...s, staff: [...s.staff, { ...st, id: uid("s") }] }),
+          () => api("/staff", { body: { fullName: st.fullName, position: st.position, phone: st.phone, groupId: st.groupId, password: extra?.password || undefined } }),
+          true,
+        ),
+      setAttendance: (childId, date, status) =>
+        sync(
+          (s) => {
+            const now = new Date();
+            const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+            const rest = s.attendance.filter((a) => !(a.childId === childId && a.date === date));
+            const prev = s.attendance.find((a) => a.childId === childId && a.date === date);
+            const rec: Attendance = { childId, date, status, ...(status === "keldi" ? { checkIn: prev?.checkIn ?? time, checkOut: prev?.checkOut } : {}) };
+            return { ...s, attendance: [...rest, rec] };
+          },
+          () => api("/attendance", { method: "PUT", body: { childId, date, status } }),
+        ),
+      clearAttendance: (childId, date) =>
+        sync(
+          (s) => ({ ...s, attendance: s.attendance.filter((a) => !(a.childId === childId && a.date === date)) }),
+          () => api(`/attendance/${childId}/${date}`, { method: "DELETE" }),
+        ),
+      markPaid: (paymentId, method) =>
+        sync(
+          (s) => ({ ...s, payments: s.payments.map((p) => (p.id === paymentId ? { ...p, paidAt: todayIso(), method } : p)) }),
+          () => api(`/payments/${paymentId}/pay`, { body: { method } }),
+        ),
+      addAnnouncement: (a) =>
+        sync(
+          (s) => ({ ...s, announcements: [{ ...a, id: uid("a"), createdAt: new Date().toISOString() }, ...s.announcements] }),
+          () => api("/announcements", { body: { title: a.title, text: a.text, groupId: a.audience === "hammaga" ? null : a.audience } }),
+          true,
+        ),
+      removeAnnouncement: (id) =>
+        sync((s) => ({ ...s, announcements: s.announcements.filter((a) => a.id !== id) }), () => api(`/announcements/${id}`, { method: "DELETE" })),
+      updateMenu: (day, meal, value) =>
+        sync(
+          (s) => ({ ...s, menu: { ...s.menu, [day]: { ...s.menu[day], [meal]: value } } }),
+          () => {
+            const cur = state?.menu[day] ?? { nonushta: "", tushlik: "", poldnik: "" };
+            return api(`/menu/${DAY_NO[day]}`, { method: "PUT", body: { ...cur, [meal]: value } });
+          },
+        ),
+      updateSchedule: (items) =>
+        sync((s) => ({ ...s, schedule: items }), () => api("/schedule", { method: "PUT", body: { items: items.map(({ time, activity }) => ({ time, activity })) } }), true),
+      setCheckOut: (childId, date, time) =>
+        sync(
+          (s) => ({ ...s, attendance: s.attendance.map((a) => (a.childId === childId && a.date === date ? { ...a, checkOut: time } : a)) }),
+          () => api("/attendance/checkout", { method: "PATCH", body: { childId, date, time: time ?? null } }),
+        ),
+      saveReport: (rep) =>
+        sync(
+          (s) => ({
+            ...s,
+            reports: [...s.reports.filter((x) => !(x.childId === rep.childId && x.date === rep.date)), { ...rep, updatedAt: new Date().toISOString() }],
+          }),
+          () => api("/reports", { method: "PUT", body: rep }),
+        ),
+      addMedia: (m) =>
+        sync(
+          (s) => ({ ...s, media: [{ ...m, id: uid("m"), createdAt: new Date().toISOString() }, ...s.media] }),
+          async () => {
+            const form = new FormData();
+            form.append("groupId", m.groupId);
+            form.append("caption", m.caption);
+            form.append("childIds", JSON.stringify(m.childIds));
+            for (const [i, img] of m.images.entries()) form.append("files", await dataUrlToBlob(img), `rasm-${i + 1}.jpg`);
+            return api("/media", { form });
+          },
+          true,
+        ),
+      removeMedia: (id) => sync((s) => ({ ...s, media: s.media.filter((m) => m.id !== id) }), () => api(`/media/${id}`, { method: "DELETE" })),
+      sendMessage: (childId, from, text) =>
+        sync(
+          (s) => ({ ...s, messages: [...s.messages, { id: uid("msg"), childId, from, text, at: new Date().toISOString(), read: false }] }),
+          () => api("/messages", { body: { childId, text } }),
+        ),
+      markRead: (childId, reader) =>
+        sync(
+          (s) => ({ ...s, messages: s.messages.map((m) => (m.childId === childId && m.from !== reader && !m.read ? { ...m, read: true } : m)) }),
+          () => api("/messages/read", { body: { childId } }),
+        ),
+      saveAssessment: (a) =>
+        sync(
+          (s) => ({ ...s, assessments: [...s.assessments.filter((x) => !(x.childId === a.childId && x.month === a.month)), a] }),
+          () => api("/assessments", { method: "PUT", body: a }),
+        ),
+      addStar: (childId, section, n = 1) =>
+        sync(
+          (s) => {
+            const mine = s.kidStars?.[childId] ?? {};
+            const day = todayIso();
+            const daily = s.kidDaily?.[childId] ?? {};
+            return {
+              ...s,
+              kidStars: { ...s.kidStars, [childId]: { ...mine, [section]: (mine[section] ?? 0) + n } },
+              kidDaily: { ...s.kidDaily, [childId]: { ...daily, [day]: (daily[day] ?? 0) + n } },
+            };
+          },
+          () => api(`/kid/${childId}/stars`, { body: { section } }),
+        ),
+      reset: () => {
+        if (modeRef.current === "demo") setState({ ...buildSeed(), kidStars: {}, kidDaily: {} });
+        else void reload();
+      },
+      reload: () => void reload(),
+      logout: () => {
+        clearSession();
+        router.replace("/kirish");
+      },
+    }),
+    // state.menu kerak bo‘ladi updateMenu uchun
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sync, reload, router, state?.menu],
+  );
+
+  if (fatal && !state) {
+    return (
+      <div className="cab-loading cab-loading--error" role="alert">
+        <b>Ma’lumotlarni yuklab bo‘lmadi</b>
+        <span>{fatal}</span>
+        <span className="cab-loading__row">
+          <button type="button" className="btn btn--primary" onClick={() => void reload()}>Qayta urinish</button>
+          <button type="button" className="btn btn--ghost" onClick={() => { clearSession(); router.replace("/kirish"); }}>Chiqish</button>
+        </span>
+      </div>
+    );
+  }
+
+  if (!state || !session) {
     return (
       <div className="cab-loading" role="status">
         <span className="cab-spinner" aria-hidden="true" />
@@ -161,8 +359,18 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  const value: Ctx = { state, workday: lastWorkdays(1)[0], currentMonth: monthKey(), ...actions };
-  return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;
+  const value: Ctx = { state, workday: lastWorkdays(1)[0], currentMonth: monthKey(), mode, session, ...actions };
+  return (
+    <DemoContext.Provider value={value}>
+      {children}
+      {error && (
+        <div className="cab-toast" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError("")} aria-label="Yopish">×</button>
+        </div>
+      )}
+    </DemoContext.Provider>
+  );
 }
 
 export function useDemo() {

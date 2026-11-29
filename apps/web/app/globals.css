@@ -256,3 +256,9 @@ img { max-width: 100%; height: auto; }
   .reveal { opacity: 1; transform: none; }
   html { scroll-behavior: auto; }
 }
+
+/* Kirish formasi: xato va namuna rejimi */
+.login__error { padding: 12px 14px; border-radius: 14px; background: #ffe8ea; color: #a51d2d; font-weight: 700; font-size: 15px; }
+.login__demo { align-self: center; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: 14.5px; text-decoration: underline; cursor: pointer; padding: 6px; }
+.login__demo--hi { color: var(--violet-d); font-weight: 900; }
+.btn:disabled { opacity: .7; cursor: wait; transform: none; }
