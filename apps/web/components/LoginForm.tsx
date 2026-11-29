@@ -13,7 +13,7 @@ export function LoginForm({ initialRole = "otaona" }: { initialRole?: RoleId }) 
   const router = useRouter();
 
   // Hozircha namuna rejimi: tayyor kabinetlar to‘g‘ridan-to‘g‘ri ochiladi.
-  const READY: RoleId[] = ["direktor", "tarbiyachi"];
+  const READY: RoleId[] = ["direktor", "tarbiyachi", "otaona"];
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
