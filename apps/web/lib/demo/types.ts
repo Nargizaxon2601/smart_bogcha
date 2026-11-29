@@ -74,3 +74,50 @@ export type Meal = { nonushta: string; tushlik: string; poldnik: string };
 export type WeekDay = "Dushanba" | "Seshanba" | "Chorshanba" | "Payshanba" | "Juma";
 export type WeekMenu = Record<WeekDay, Meal>;
 export type ScheduleItem = { id: ID; time: string; activity: string };
+
+/* ---------- Tarbiyachi va ota-ona uchun ---------- */
+
+export type MealAmount = "hammasi" | "yarmi" | "oz" | "yemadi";
+export type Mood = "a'lo" | "yaxshi" | "o'rtacha" | "xafa";
+export type LessonRating = 1 | 2 | 3; // 1 — qiyinchilik, 2 — yaxshi, 3 — a'lo
+
+export type DailyReport = {
+  childId: ID;
+  date: string; // YYYY-MM-DD
+  meals: { nonushta: MealAmount; tushlik: MealAmount; poldnik: MealAmount };
+  waterCups: number;
+  sleepMinutes: number;
+  mood: Mood;
+  lessons: { name: string; rating: LessonRating }[];
+  note: string;
+  updatedAt: string; // ISO
+};
+
+export type MediaPost = {
+  id: ID;
+  groupId: ID;
+  childIds: ID[]; // bo‘sh — butun guruh
+  caption: string;
+  images: string[]; // URL yoki kichraytirilgan data-URL
+  createdAt: string; // ISO
+};
+
+export type Sender = "tarbiyachi" | "ota-ona" | "direktor";
+
+export type Message = {
+  id: ID;
+  childId: ID; // suhbat shu bolaning ota-onasi bilan
+  from: Sender;
+  text: string;
+  at: string; // ISO
+  read: boolean;
+};
+
+export type SkillKey = "nutq" | "motorika" | "ijtimoiy" | "bilish" | "ijodkorlik";
+
+export type Assessment = {
+  childId: ID;
+  month: string; // YYYY-MM
+  scores: Record<SkillKey, number>; // 1–5
+  note: string;
+};

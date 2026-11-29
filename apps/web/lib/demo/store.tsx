@@ -6,7 +6,7 @@
  * ham qoladi. Backend tayyor bo‘lgach, shu funksiyalar API so‘rovlariga almashtiriladi.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Announcement, Attendance, AttendanceStatus, Child, Group, Payment, ScheduleItem, Staff, WeekDay, WeekMenu } from "./types";
+import type { Announcement, Assessment, Attendance, AttendanceStatus, Child, DailyReport, Group, MediaPost, Message, Payment, ScheduleItem, Sender, Staff, WeekDay, WeekMenu } from "./types";
 import { buildSeed } from "./seed";
 import { lastWorkdays, monthKey, uid } from "./format";
 
@@ -21,6 +21,10 @@ export type DemoState = {
   announcements: Announcement[];
   menu: WeekMenu;
   schedule: ScheduleItem[];
+  reports: DailyReport[];
+  assessments: Assessment[];
+  media: MediaPost[];
+  messages: Message[];
 };
 
 type Actions = {
@@ -35,6 +39,13 @@ type Actions = {
   removeAnnouncement: (id: string) => void;
   updateMenu: (day: WeekDay, meal: keyof WeekMenu[WeekDay], value: string) => void;
   updateSchedule: (items: ScheduleItem[]) => void;
+  setCheckOut: (childId: string, date: string, time: string | undefined) => void;
+  saveReport: (r: Omit<DailyReport, "updatedAt">) => void;
+  addMedia: (m: Omit<MediaPost, "id" | "createdAt">) => void;
+  removeMedia: (id: string) => void;
+  sendMessage: (childId: string, from: Sender, text: string) => void;
+  markRead: (childId: string, reader: Sender) => void;
+  saveAssessment: (a: Assessment) => void;
   reset: () => void;
 };
 
@@ -51,7 +62,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(KEY);
       if (raw) loaded = JSON.parse(raw) as DemoState;
     } catch {}
-    setState(loaded ?? buildSeed());
+    // Eski saqlangan ma'lumotda yangi bo‘limlar bo‘lmasa — namunadan to‘ldiramiz
+    const seed = buildSeed();
+    setState(loaded ? { ...seed, ...loaded } : seed);
   }, []);
 
   useEffect(() => {
@@ -100,6 +113,21 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       removeAnnouncement: (id) => update((s) => ({ ...s, announcements: s.announcements.filter((a) => a.id !== id) })),
       updateMenu: (day, meal, value) => update((s) => ({ ...s, menu: { ...s.menu, [day]: { ...s.menu[day], [meal]: value } } })),
       updateSchedule: (items) => update((s) => ({ ...s, schedule: items })),
+      setCheckOut: (childId, date, time) =>
+        update((s) => ({ ...s, attendance: s.attendance.map((a) => (a.childId === childId && a.date === date ? { ...a, checkOut: time } : a)) })),
+      saveReport: (rep) =>
+        update((s) => ({
+          ...s,
+          reports: [...s.reports.filter((x) => !(x.childId === rep.childId && x.date === rep.date)), { ...rep, updatedAt: new Date().toISOString() }],
+        })),
+      addMedia: (m) => update((s) => ({ ...s, media: [{ ...m, id: uid("m"), createdAt: new Date().toISOString() }, ...s.media] })),
+      removeMedia: (id) => update((s) => ({ ...s, media: s.media.filter((m) => m.id !== id) })),
+      sendMessage: (childId, from, text) =>
+        update((s) => ({ ...s, messages: [...s.messages, { id: uid("msg"), childId, from, text, at: new Date().toISOString(), read: false }] })),
+      markRead: (childId, reader) =>
+        update((s) => ({ ...s, messages: s.messages.map((m) => (m.childId === childId && m.from !== reader && !m.read ? { ...m, read: true } : m)) })),
+      saveAssessment: (a) =>
+        update((s) => ({ ...s, assessments: [...s.assessments.filter((x) => !(x.childId === a.childId && x.month === a.month)), a] })),
       reset: () => setState(buildSeed()),
     }),
     [update]
@@ -134,6 +162,11 @@ export function attendanceOn(state: DemoState, date: string) {
 
 export function groupName(state: DemoState, id: string | null) {
   return state.groups.find((g) => g.id === id)?.name ?? "—";
+}
+
+export function childName(state: DemoState, id: string) {
+  const c = state.children.find((x) => x.id === id);
+  return c ? `${c.firstName} ${c.lastName}` : "—";
 }
 
 export function staffName(state: DemoState, id: string | null) {

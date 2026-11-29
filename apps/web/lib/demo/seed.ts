@@ -3,8 +3,9 @@
  * tasodifiy (lekin har safar bir xil) yaratiladi. Backend ulanganda bu fayl
  * o‘rniga API ishlatiladi.
  */
-import type { Announcement, Attendance, Child, Group, Payment, ScheduleItem, Staff, WeekMenu } from "./types";
+import type { Announcement, Assessment, Attendance, Child, DailyReport, Group, MealAmount, MediaPost, Message, Mood, Payment, ScheduleItem, SkillKey, Staff, WeekMenu } from "./types";
 import { isoDate, lastWorkdays, prevMonthKeys, monthKey } from "./format";
+import { LESSONS, SKILLS } from "./labels";
 
 function rng(seed: number) {
   let s = seed;
@@ -118,7 +119,68 @@ export function buildSeed(now = new Date()) {
     { id: "a3", title: "Yangi yil ertaligi", text: "Yulduzcha guruhi uchun ertalik kostyumlari ro‘yxati tarbiyachida.", audience: "g5", createdAt: new Date(now.getTime() - 86400000 * 7).toISOString() },
   ];
 
-  return { groups: SEED_GROUPS, staff: SEED_STAFF, children, attendance, payments, announcements, menu: SEED_MENU, schedule: SEED_SCHEDULE };
+  /* Kunlik hisobotlar: bugungi (oxirgi ish kuni) hisobotlarni tarbiyachi o‘zi to‘ldiradi */
+  const days = lastWorkdays(10, now);
+  const latest = days[days.length - 1];
+  const AMOUNTS: MealAmount[] = ["hammasi", "hammasi", "hammasi", "yarmi", "yarmi", "oz", "yemadi"];
+  const MOODS: Mood[] = ["a'lo", "a'lo", "yaxshi", "yaxshi", "yaxshi", "o'rtacha", "xafa"];
+  const NOTES = ["", "", "Bugun rasm chizishda juda faol bo‘ldi.", "Do‘stlari bilan yaxshi o‘ynadi.", "Uyqusi biroz notinch bo‘ldi.", "She’r yodladi, uyda ham takrorlab bering.", "Ovqatni o‘zi mustaqil yedi."];
+  const reports: DailyReport[] = [];
+  for (const a of attendance) {
+    if (a.status !== "keldi" || a.date === latest) continue;
+    const l1 = pick(LESSONS);
+    let l2 = pick(LESSONS);
+    if (l2 === l1) l2 = LESSONS[(LESSONS.indexOf(l1) + 3) % LESSONS.length];
+    reports.push({
+      childId: a.childId,
+      date: a.date,
+      meals: { nonushta: pick(AMOUNTS), tushlik: pick(AMOUNTS), poldnik: pick(AMOUNTS) },
+      waterCups: 2 + Math.floor(r() * 4),
+      sleepMinutes: 60 + Math.floor(r() * 8) * 10,
+      mood: pick(MOODS),
+      lessons: [
+        { name: l1, rating: (1 + Math.floor(r() * 3)) as 1 | 2 | 3 },
+        { name: l2, rating: (2 + Math.floor(r() * 2)) as 2 | 3 },
+      ],
+      note: pick(NOTES),
+      updatedAt: `${a.date}T16:${String(10 + Math.floor(r() * 40))}:00`,
+    });
+  }
+
+  /* Rivojlanish baholari: oxirgi 3 oy, asta-sekin o‘sib boradi */
+  const assessments: Assessment[] = [];
+  const skillKeys = SKILLS.map((x) => x.key);
+  for (const c of children) {
+    const base: Record<string, number> = {};
+    for (const k of skillKeys) base[k] = 2 + Math.floor(r() * 2);
+    prevMonthKeys(3, now).forEach((m, i) => {
+      const scores = {} as Record<SkillKey, number>;
+      for (const k of skillKeys) scores[k] = Math.min(5, base[k] + (r() < 0.45 * i ? 1 : 0) + (i === 2 && r() < 0.2 ? 1 : 0));
+      assessments.push({ childId: c.id, month: m, scores, note: "" });
+    });
+  }
+
+  /* Foto lavhalar (namuna sifatida illyustratsiyalar) */
+  const ago = (h: number) => new Date(now.getTime() - h * 3600000).toISOString();
+  const media: MediaPost[] = SEED_GROUPS.flatMap((g, i) => [
+    { id: `m${g.id}a`, groupId: g.id, childIds: [], caption: "Ertalabki badantarbiya — hammamiz tetik!", images: ["/images/hero.png"], createdAt: ago(20 + i) },
+    { id: `m${g.id}b`, groupId: g.id, childIds: [], caption: "Rasm chizish mashg‘uloti: “Mening oilam”", images: ["/images/rollar/bola.png", "/images/rollar/otaona.png"], createdAt: ago(46 + i) },
+  ]);
+
+  /* Xabarlar: har guruhdan bir nechta suhbat */
+  const messages: Message[] = [];
+  for (const g of SEED_GROUPS) {
+    const kids = children.filter((c) => c.groupId === g.id).slice(0, 3);
+    kids.forEach((c, i) => {
+      messages.push(
+        { id: `msg_${c.id}_1`, childId: c.id, from: "ota-ona", text: "Assalomu alaykum! Bugun farzandimni soat 16:00 da olib ketsam bo‘ladimi?", at: ago(5 + i * 3), read: true },
+        { id: `msg_${c.id}_2`, childId: c.id, from: "tarbiyachi", text: "Va alaykum assalom! Albatta bo‘ladi, kutib turamiz.", at: ago(4.5 + i * 3), read: true },
+      );
+      if (i < 2) messages.push({ id: `msg_${c.id}_3`, childId: c.id, from: "ota-ona", text: i === 0 ? "Rahmat! Yana bir savol: ertaga sport kiyimi kerakmi?" : "Bugun ovqatini yedimi? Ertalab ishtahasi yo‘q edi.", at: ago(1 + i), read: false });
+    });
+  }
+
+  return { groups: SEED_GROUPS, staff: SEED_STAFF, children, attendance, payments, announcements, menu: SEED_MENU, schedule: SEED_SCHEDULE, reports, assessments, media, messages };
 }
 
 export const SEED_MENU: WeekMenu = {
