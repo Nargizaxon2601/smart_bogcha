@@ -2,11 +2,15 @@
   "name": "smart-bogcha",
   "private": true,
   "workspaces": [
-    "apps/web"
+    "apps/web",
+    "apps/api"
   ],
   "scripts": {
     "dev": "npm run dev -w @smart-bogcha/web",
+    "dev:api": "npm run dev -w @smart-bogcha/api",
     "build": "npm run build -w @smart-bogcha/web",
-    "start": "npm run start -w @smart-bogcha/web"
+    "start": "npm run start -w @smart-bogcha/web",
+    "db:migrate": "npm run db:migrate -w @smart-bogcha/api",
+    "db:seed": "npm run db:seed -w @smart-bogcha/api"
   }
 }

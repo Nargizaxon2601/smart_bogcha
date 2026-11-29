@@ -14,6 +14,10 @@ smart-bogcha/
     └── dizayn-namuna.png   ← bosh sahifa dizayn namunasi
 ```
 
+## Backend (server)
+
+`apps/api` — NestJS + Prisma + PostgreSQL. Ishga tushirish yo‘riqnomasi: [apps/api/README.md](apps/api/README.md).
+
 ## Ishga tushirish (veb)
 
 Kerak: **Node.js 18.18+** (tavsiya: 20 yoki 22).
@@ -45,9 +49,9 @@ Brauzerda oching: http://localhost:3000
 
 1. ✅ Bosh sahifa dizayni
 2. ✅ Kabinetlar: ✅ direktor · ✅ tarbiyachi · ✅ ota-ona · ✅ bola
-3. ⬜ Backend: NestJS API, Prisma sxemasi, PostgreSQL
-4. ⬜ Rollar va ruxsatlar (ota-ona faqat o‘z farzandini ko‘radi)
-5. ⬜ Himoyalangan foto/video saqlash
+3. ✅ Backend: NestJS API, Prisma sxemasi, PostgreSQL (kabinetlarni ulash — keyingi qadam)
+4. ✅ Rollar va ruxsatlar (ota-ona faqat o‘z farzandini ko‘radi)
+5. 🟡 Himoyalangan foto saqlash (video — keyin)
 6. ⬜ Mobil ilova (Flutter)
 7. ⬜ Sinov va ishga tushirish
 

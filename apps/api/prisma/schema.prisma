@@ -1,0 +1,282 @@
+// Smart Bog‘cha — ma'lumotlar bazasi sxemasi.
+// Modellar frontenddagi apps/web/lib/demo/types.ts bilan mos.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Bir nechta bog‘cha bitta tizimda ishlashi uchun (kengaytirish)
+model Kindergarten {
+  id        String   @id @default(cuid())
+  name      String
+  address   String?
+  createdAt DateTime @default(now())
+
+  users         User[]
+  groups        Group[]
+  staff         Staff[]
+  children      Child[]
+  announcements Announcement[]
+  menuDays      MenuDay[]
+  schedule      ScheduleItem[]
+}
+
+enum Role {
+  DIRECTOR
+  TEACHER
+  PARENT
+}
+
+/// Tizimga kira oladigan odam (direktor, tarbiyachi, ota-ona)
+model User {
+  id             String       @id @default(cuid())
+  kindergartenId String
+  kindergarten   Kindergarten @relation(fields: [kindergartenId], references: [id], onDelete: Cascade)
+  role           Role
+  fullName       String
+  phone          String       @unique
+  passwordHash   String
+  createdAt      DateTime     @default(now())
+
+  staff     Staff?
+  guardians Guardian[]
+
+  @@index([kindergartenId, role])
+}
+
+enum StaffPosition {
+  TARBIYACHI
+  YORDAMCHI
+  METODIST
+  HAMSHIRA
+  OSHPAZ
+}
+
+/// Xodim. Tarbiyachining User akkaunti bo‘ladi; oshpaz kabi xodimlarda bo‘lmasligi mumkin
+model Staff {
+  id             String        @id @default(cuid())
+  kindergartenId String
+  kindergarten   Kindergarten  @relation(fields: [kindergartenId], references: [id], onDelete: Cascade)
+  userId         String?       @unique
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName       String
+  position       StaffPosition
+  phone          String
+  groupId        String?
+  group          Group?        @relation("GroupStaff", fields: [groupId], references: [id], onDelete: SetNull)
+  hiredAt        DateTime      @default(now())
+
+  leadsGroups Group[] @relation("GroupTeacher")
+}
+
+model Group {
+  id             String       @id @default(cuid())
+  kindergartenId String
+  kindergarten   Kindergarten @relation(fields: [kindergartenId], references: [id], onDelete: Cascade)
+  name           String
+  ageRange       String
+  room           String
+  capacity       Int
+  color          String       @default("#7B3FF2")
+  teacherId      String?
+  teacher        Staff?       @relation("GroupTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+
+  staff    Staff[]     @relation("GroupStaff")
+  children Child[]
+  media    MediaPost[]
+}
+
+enum Gender {
+  OGIL
+  QIZ
+}
+
+model Child {
+  id             String       @id @default(cuid())
+  kindergartenId String
+  kindergarten   Kindergarten @relation(fields: [kindergartenId], references: [id], onDelete: Cascade)
+  groupId        String
+  group          Group        @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  firstName      String
+  lastName       String
+  birthDate      DateTime     @db.Date
+  gender         Gender
+  monthlyFee     Int
+  enrolledAt     DateTime     @default(now()) @db.Date
+
+  guardians   Guardian[]
+  attendance  Attendance[]
+  payments    Payment[]
+  reports     DailyReport[]
+  assessments Assessment[]
+  messages    Message[]
+  mediaTags   MediaChild[]
+  stars       KidStar[]
+
+  @@index([groupId])
+}
+
+/// Ota-ona ↔ bola bog‘lanishi (bir ota-onada bir nechta farzand bo‘lishi mumkin)
+model Guardian {
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  childId  String
+  child    Child  @relation(fields: [childId], references: [id], onDelete: Cascade)
+  relation String @default("ota-ona")
+
+  @@id([userId, childId])
+}
+
+enum AttendanceStatus {
+  KELDI
+  KELMADI
+  KASAL
+  SABABLI
+}
+
+model Attendance {
+  childId  String
+  child    Child            @relation(fields: [childId], references: [id], onDelete: Cascade)
+  date     DateTime         @db.Date
+  status   AttendanceStatus
+  checkIn  String?
+  checkOut String?
+  markedBy String?
+
+  @@id([childId, date])
+  @@index([date])
+}
+
+enum PayMethod {
+  NAQD
+  KARTA
+  CLICK
+  PAYME
+}
+
+model Payment {
+  id      String     @id @default(cuid())
+  childId String
+  child   Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
+  month   String // YYYY-MM
+  amount  Int
+  paidAt  DateTime?
+  method  PayMethod?
+
+  @@unique([childId, month])
+  @@index([month])
+}
+
+model Announcement {
+  id             String       @id @default(cuid())
+  kindergartenId String
+  kindergarten   Kindergarten @relation(fields: [kindergartenId], references: [id], onDelete: Cascade)
+  title          String
+  text           String
+  groupId        String? // null — hammaga
+  createdAt      DateTime     @default(now())
+}
+
+model MenuDay {
+  kindergartenId String
+  kindergarten   Kindergarten @relation(fields: [kindergartenId], references: [id], onDelete: Cascade)
+  weekday        Int // 1 — dushanba … 5 — juma
+  nonushta       String
+  tushlik        String
+  poldnik        String
+
+  @@id([kindergartenId, weekday])
+}
+
+model ScheduleItem {
+  id             String       @id @default(cuid())
+  kindergartenId String
+  kindergarten   Kindergarten @relation(fields: [kindergartenId], references: [id], onDelete: Cascade)
+  time           String // HH:MM
+  activity       String
+}
+
+model DailyReport {
+  childId      String
+  child        Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  date         DateTime @db.Date
+  /// { nonushta, tushlik, poldnik }: "hammasi" | "yarmi" | "oz" | "yemadi"
+  meals        Json
+  waterCups    Int
+  sleepMinutes Int
+  mood         String
+  /// [{ name, rating }]
+  lessons      Json
+  note         String   @default("")
+  authorId     String?
+  updatedAt    DateTime @updatedAt
+
+  @@id([childId, date])
+}
+
+model MediaPost {
+  id        String       @id @default(cuid())
+  groupId   String
+  group     Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  caption   String       @default("")
+  /// Fayl nomlari (uploads/ ichida). Ochiq URL emas — faqat ruxsati bor foydalanuvchi oladi
+  files     String[]
+  authorId  String?
+  createdAt DateTime     @default(now())
+  children  MediaChild[]
+}
+
+model MediaChild {
+  postId  String
+  post    MediaPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  childId String
+  child   Child     @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@id([postId, childId])
+}
+
+enum Sender {
+  TARBIYACHI
+  OTA_ONA
+  DIREKTOR
+}
+
+model Message {
+  id       String   @id @default(cuid())
+  childId  String // suhbat shu bola bo‘yicha
+  child    Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  sender   Sender
+  authorId String?
+  text     String
+  at       DateTime @default(now())
+  read     Boolean  @default(false)
+
+  @@index([childId, at])
+}
+
+model Assessment {
+  childId String
+  child   Child  @relation(fields: [childId], references: [id], onDelete: Cascade)
+  month   String // YYYY-MM
+  /// { nutq, motorika, ijtimoiy, bilish, ijodkorlik }: 1–5
+  scores  Json
+  note    String @default("")
+
+  @@id([childId, month])
+}
+
+model KidStar {
+  id      String   @id @default(cuid())
+  childId String
+  child   Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  section String
+  count   Int      @default(1)
+  date    DateTime @db.Date
+
+  @@unique([childId, section, date])
+}
