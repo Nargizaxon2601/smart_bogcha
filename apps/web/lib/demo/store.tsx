@@ -34,6 +34,7 @@ type Actions = {
   updateGroup: (id: string, patch: Partial<Group>) => void;
   addStaff: (s: Omit<Staff, "id">) => void;
   setAttendance: (childId: string, date: string, status: AttendanceStatus) => void;
+  clearAttendance: (childId: string, date: string) => void;
   markPaid: (paymentId: string, method: NonNullable<Payment["method"]>) => void;
   addAnnouncement: (a: Omit<Announcement, "id" | "createdAt">) => void;
   removeAnnouncement: (id: string) => void;
@@ -103,6 +104,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
           const rec: Attendance = { childId, date, status, ...(status === "keldi" ? { checkIn: prev?.checkIn ?? time, checkOut: prev?.checkOut } : {}) };
           return { ...s, attendance: [...rest, rec] };
         }),
+      clearAttendance: (childId, date) =>
+        update((s) => ({ ...s, attendance: s.attendance.filter((a) => !(a.childId === childId && a.date === date)) })),
       markPaid: (paymentId, method) =>
         update((s) => ({
           ...s,

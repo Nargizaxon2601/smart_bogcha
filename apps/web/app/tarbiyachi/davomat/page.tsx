@@ -4,11 +4,11 @@ import { useState } from "react";
 import { attendanceOn } from "@/lib/demo/store";
 import { Card, Avatar, Tabs } from "@/components/cabinet/ui";
 import { Icon } from "@/components/cabinet/icons";
-import { fmtDate, lastWorkdays, parseIso, weekdayShort, MONTHS } from "@/lib/demo/format";
+import { addDays, fmtDate, fmtWeek, mondayOf, parseIso, weekDays, weekdayShort, MONTHS } from "@/lib/demo/format";
 import type { AttendanceStatus } from "@/lib/demo/types";
 import { useTeacher } from "../useTeacher";
 
-const OPTIONS: { value: AttendanceStatus; label: string; short: string; cls: string; color: string }[] = [
+const OPTIONS: { value: AttendanceStatus; label: string; short: string; cls: "green" | "orange" | "blue" | "red"; color: string }[] = [
   { value: "keldi", label: "Keldi", short: "K", cls: "green", color: "#1FB97A" },
   { value: "kasal", label: "Kasal", short: "B", cls: "orange", color: "#FF8A2B" },
   { value: "sababli", label: "Sababli", short: "S", cls: "blue", color: "#2F6BFF" },
@@ -16,43 +16,43 @@ const OPTIONS: { value: AttendanceStatus; label: string; short: string; cls: str
 ];
 const BY = Object.fromEntries(OPTIONS.map((o) => [o.value, o])) as Record<AttendanceStatus, (typeof OPTIONS)[number]>;
 
-const WINDOW = 10; // bir sahifada nechta ish kuni
+const FUTURE_WEEKS = 4; // oldindan belgilash uchun necha hafta oldinga
+const JOURNAL_WEEKS = 4; // jurnalda nechta hafta ko‘rinadi
+
 const nowTime = () => {
   const d = new Date();
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 
 type View = "kun" | "jurnal";
+type DayKind = "past" | "today" | "future";
 
 export default function TeacherAttendance() {
-  const { state, workday, group, kids, setAttendance, setCheckOut } = useTeacher();
+  const { state, workday, group, kids, setAttendance, clearAttendance, setCheckOut } = useTeacher();
   const [view, setView] = useState<View>("kun");
-  const [page, setPage] = useState(0); // 0 — oxirgi 10 ish kuni, 1 — undan oldingi 10 ta…
   const [date, setDate] = useState(workday);
 
-  const days = lastWorkdays(WINDOW * (page + 1)).slice(0, WINDOW);
-  const rangeLabel = `${fmtDate(days[0])} — ${fmtDate(days[days.length - 1])}`;
-  const isToday = date === workday;
+  const thisMonday = mondayOf(workday);
+  const maxMonday = addDays(thisMonday, 7 * FUTURE_WEEKS);
+  const monday = mondayOf(date);
+  const days = weekDays(monday);
+  const kindOf = (d: string): DayKind => (d < workday ? "past" : d === workday ? "today" : "future");
+  const kind = kindOf(date);
 
-  const goPage = (p: number) => {
-    const next = Math.max(0, p);
-    setPage(next);
-    const d = lastWorkdays(WINDOW * (next + 1)).slice(0, WINDOW);
-    if (!d.includes(date)) setDate(d[d.length - 1]);
+  const goWeek = (delta: number) => {
+    const m = addDays(monday, 7 * delta);
+    if (m > maxMonday) return;
+    // Bugungi haftaga qaytilsa — bugunga, aks holda haftaning o‘sha kuniga
+    const sameWeekday = addDays(m, Math.max(0, days.indexOf(date)));
+    setDate(m === thisMonday ? workday : sameWeekday);
   };
 
   const pickDate = (iso: string) => {
     if (!iso) return;
-    const d = parseIso(iso);
-    if (d.getDay() === 0 || d.getDay() === 6) return; // dam olish kuni
+    const wd = parseIso(iso).getDay();
+    if (wd === 0 || wd === 6) return; // dam olish kuni
+    if (mondayOf(iso) > maxMonday) return;
     setDate(iso);
-    // tanlangan sana qaysi oynaga tushishini topamiz
-    for (let p = 0; p < 30; p++) {
-      if (lastWorkdays(WINDOW * (p + 1)).slice(0, WINDOW).includes(iso)) {
-        setPage(p);
-        break;
-      }
-    }
   };
 
   return (
@@ -61,51 +61,89 @@ export default function TeacherAttendance() {
         <div className="cab-toolbar">
           <Tabs<View> label="Ko‘rinish" value={view} onChange={setView} options={[{ value: "kun", label: "Kun bo‘yicha" }, { value: "jurnal", label: "Davomat jurnali" }]} />
           <span className="cab-ml-auto cab-confirm">
-            <button type="button" className="cab-iconbtn cab-iconbtn--sm" onClick={() => goPage(page + 1)} aria-label="Oldingi 10 ish kuni">
+            <button type="button" className="cab-iconbtn cab-iconbtn--sm" onClick={() => goWeek(-1)} aria-label="Oldingi hafta">
               <Icon name="chevronLeft" size={18} />
             </button>
-            <b className="cab-range-label">{rangeLabel}</b>
-            <button type="button" className="cab-iconbtn cab-iconbtn--sm" onClick={() => goPage(page - 1)} disabled={page === 0} aria-label="Keyingi 10 ish kuni">
+            <b className="cab-range-label">
+              {fmtWeek(monday)}
+              {monday === thisMonday ? " · shu hafta" : monday > thisMonday ? " · kelgusi" : ""}
+            </b>
+            <button type="button" className="cab-iconbtn cab-iconbtn--sm" onClick={() => goWeek(1)} disabled={addDays(monday, 7) > maxMonday} aria-label="Keyingi hafta">
               <Icon name="chevronRight" size={18} />
             </button>
             <label className="cab-input cab-input--date">
               <span className="sr-only">Sanani tanlash</span>
-              <input type="date" max={workday} value={date} onChange={(e) => pickDate(e.target.value)} />
+              <input type="date" max={addDays(maxMonday, 4)} value={date} onChange={(e) => pickDate(e.target.value)} />
             </label>
-            {(page !== 0 || !isToday) && (
-              <button type="button" className="btn btn--ghost" onClick={() => { setPage(0); setDate(workday); }}>Bugun</button>
+            {date !== workday && (
+              <button type="button" className="btn btn--ghost" onClick={() => setDate(workday)}>Bugun</button>
             )}
           </span>
         </div>
 
         {view === "kun" && (
-          <div className="cab-days" role="group" aria-label="Sana">
-            {days.map((d) => (
-              <button key={d} type="button" className={`cab-day ${d === date ? "cab-day--on" : ""}`} onClick={() => setDate(d)} aria-pressed={d === date}>
-                <small>{weekdayShort(d)}</small>
-                <b>{parseIso(d).getDate()}</b>
-                <small>{MONTHS[parseIso(d).getMonth()].slice(0, 3)}</small>
-              </button>
-            ))}
+          <div className="cab-days" role="group" aria-label="Hafta kunlari">
+            {days.map((d) => {
+              const k = kindOf(d);
+              return (
+                <button key={d} type="button" className={`cab-day cab-day--${k} ${d === date ? "cab-day--on" : ""}`} onClick={() => setDate(d)} aria-pressed={d === date}>
+                  <small>{weekdayShort(d)}</small>
+                  <b>{parseIso(d).getDate()}</b>
+                  <small>{k === "today" ? "bugun" : MONTHS[parseIso(d).getMonth()].slice(0, 3)}</small>
+                </button>
+              );
+            })}
           </div>
         )}
       </Card>
 
-      {view === "kun" ? (
-        DayView({ date, isToday })
-      ) : (
-        JournalView({ days, onOpenDay: (d) => { setDate(d); setView("kun"); } })
-      )}
+      {view === "kun" ? DayView(date, kind) : JournalView()}
     </div>
   );
 
-  // Oddiy render-funksiyalar (komponent emas), shuning uchun har bosishda ro‘yxat qayta yaratilmaydi
-  function DayView({ date, isToday }: { date: string; isToday: boolean }) {
+  /* ---------- Bir kunlik ko‘rinish (oddiy render-funksiya, komponent emas) ---------- */
+  function DayView(date: string, kind: DayKind) {
     const map = attendanceOn(state, date);
     const unmarked = kids.filter((k) => !map.has(k.id));
     const count = (s: AttendanceStatus) => kids.filter((k) => map.get(k.id)?.status === s).length;
     const gone = kids.filter((k) => map.get(k.id)?.checkOut).length;
+    const title = `${group.name} guruhi — ${fmtDate(date)}${kind === "today" ? " (bugun)" : ""}`;
 
+    if (kind === "future") {
+      const planned = kids.filter((k) => map.get(k.id)?.status === "sababli");
+      return (
+        <Card className="cab-span-3" title={title}>
+          <p className="cab-readonly cab-readonly--plan">
+            <Icon name="clock" size={18} /> Kelgusi kun. Ota-ona farzandi kelmasligini oldindan aytgan bo‘lsa, “Sababli” deb belgilang. Qolgan belgilar o‘sha kuni qo‘yiladi.
+          </p>
+          <p className="cab-muted cab-mb">Oldindan belgilangan: <b>{planned.length}</b> ta bola</p>
+          <ul className="cab-att">
+            {kids.map((k) => {
+              const name = `${k.firstName} ${k.lastName}`;
+              const on = map.get(k.id)?.status === "sababli";
+              return (
+                <li key={k.id} className="cab-att__row">
+                  <span className="cab-person">
+                    <Avatar name={name} color={group.color} />
+                    <span><b>{name}</b><small>{k.parentName}</small></span>
+                  </span>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    className={`cab-seg__btn cab-seg__btn--blue ${on ? "cab-seg__btn--on" : ""}`}
+                    onClick={() => (on ? clearAttendance(k.id, date) : setAttendance(k.id, date, "sababli"))}
+                  >
+                    {on ? "Sababli · bekor qilish" : "Sababli deb belgilash"}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      );
+    }
+
+    const isToday = kind === "today";
     return (
       <>
         <div className="cab-stats">
@@ -117,7 +155,7 @@ export default function TeacherAttendance() {
 
         <Card
           className="cab-span-3"
-          title={`${group.name} guruhi — ${fmtDate(date)}${isToday ? " (bugun)" : ""}`}
+          title={title}
           action={
             isToday && unmarked.length > 0 ? (
               <button type="button" className="btn btn--ghost" onClick={() => unmarked.forEach((k) => setAttendance(k.id, date, "keldi"))}>
@@ -163,9 +201,7 @@ export default function TeacherAttendance() {
                         ))}
                     </span>
                   ) : (
-                    <span className={`cab-badge cab-badge--${rec ? ({ keldi: "green", kasal: "orange", sababli: "blue", kelmadi: "red" } as const)[rec.status] : "gray"}`}>
-                      {rec ? BY[rec.status].label : "Belgilanmagan"}
-                    </span>
+                    <span className={`cab-badge cab-badge--${rec ? BY[rec.status].cls : "gray"}`}>{rec ? BY[rec.status].label : "Belgilanmagan"}</span>
                   )}
                 </li>
               );
@@ -176,47 +212,58 @@ export default function TeacherAttendance() {
     );
   }
 
-  function JournalView({ days, onOpenDay }: { days: string[]; onOpenDay: (d: string) => void }) {
-    const maps = days.map((d) => attendanceOn(state, d));
+  /* ---------- Jurnal: tanlangan hafta va undan oldingi 3 hafta ---------- */
+  function JournalView() {
+    const weeks = Array.from({ length: JOURNAL_WEEKS }, (_, i) => addDays(monday, -7 * (JOURNAL_WEEKS - 1 - i)));
+    const cols = weeks.flatMap((m) => weekDays(m));
+    const maps = cols.map((d) => attendanceOn(state, d));
+    const counted = cols.map((d) => kindOf(d) !== "future");
+
     return (
-      <Card className="cab-span-3" title={`${group.name} guruhi — davomat jurnali`}>
+      <Card className="cab-span-3" title={`${group.name} guruhi — davomat jurnali (${JOURNAL_WEEKS} hafta)`}>
         <div className="cab-legend cab-legend--row cab-mb">
           {OPTIONS.map((o) => (
             <span key={o.value}><span className="cab-jcell" style={{ background: o.color }}>{o.short}</span>{o.label}</span>
           ))}
           <span><span className="cab-jcell cab-jcell--empty" />belgilanmagan</span>
+          <span><span className="cab-jcell cab-jcell--future" />kelgusi kun</span>
         </div>
         <div className="cab-table-wrap">
           <table className="cab-table cab-journal">
             <thead>
               <tr>
-                <th>Bola</th>
-                {days.map((d) => (
-                  <th key={d} className="cab-journal__day">
-                    <button type="button" onClick={() => onOpenDay(d)} title={`${fmtDate(d)} — kunni ochish`}>
+                <th rowSpan={2}>Bola</th>
+                {weeks.map((m) => (
+                  <th key={m} colSpan={5} className="cab-journal__week cab-journal__sep">{fmtWeek(m)}</th>
+                ))}
+                <th rowSpan={2}>Keldi</th>
+              </tr>
+              <tr>
+                {cols.map((d, i) => (
+                  <th key={d} className={`cab-journal__day ${i % 5 === 0 ? "cab-journal__sep" : ""} ${kindOf(d) === "today" ? "cab-journal__today" : ""}`}>
+                    <button type="button" onClick={() => { setDate(d); setView("kun"); }} title={`${fmtDate(d)} — kunni ochish`}>
                       <small>{weekdayShort(d)}</small>
                       {parseIso(d).getDate()}
                     </button>
                   </th>
                 ))}
-                <th>Keldi</th>
               </tr>
             </thead>
             <tbody>
               {kids.map((k) => {
-                const came = maps.filter((m) => m.get(k.id)?.status === "keldi").length;
-                const marked = maps.filter((m) => m.has(k.id)).length;
+                const came = maps.filter((m, i) => counted[i] && m.get(k.id)?.status === "keldi").length;
+                const marked = maps.filter((m, i) => counted[i] && m.has(k.id)).length;
                 return (
                   <tr key={k.id}>
                     <th scope="row">{k.firstName} {k.lastName[0]}.</th>
-                    {days.map((d, i) => {
+                    {cols.map((d, i) => {
                       const st = maps[i].get(k.id)?.status;
                       return (
-                        <td key={d} className="cab-journal__cell">
+                        <td key={d} className={`cab-journal__cell ${i % 5 === 0 ? "cab-journal__sep" : ""}`}>
                           {st ? (
                             <span className="cab-jcell" style={{ background: BY[st].color }} title={`${fmtDate(d)}: ${BY[st].label}`}>{BY[st].short}</span>
                           ) : (
-                            <span className="cab-jcell cab-jcell--empty" title={`${fmtDate(d)}: belgilanmagan`} />
+                            <span className={`cab-jcell ${counted[i] ? "cab-jcell--empty" : "cab-jcell--future"}`} title={`${fmtDate(d)}: ${counted[i] ? "belgilanmagan" : "kelgusi kun"}`} />
                           )}
                         </td>
                       );
@@ -230,7 +277,9 @@ export default function TeacherAttendance() {
               <tr>
                 <th scope="row">Jami keldi</th>
                 {maps.map((m, i) => (
-                  <td key={days[i]} className="cab-journal__cell"><b>{kids.filter((k) => m.get(k.id)?.status === "keldi").length}</b></td>
+                  <td key={cols[i]} className={`cab-journal__cell ${i % 5 === 0 ? "cab-journal__sep" : ""}`}>
+                    {counted[i] ? <b>{kids.filter((k) => m.get(k.id)?.status === "keldi").length}</b> : <span className="cab-muted">·</span>}
+                  </td>
                 ))}
                 <td />
               </tr>

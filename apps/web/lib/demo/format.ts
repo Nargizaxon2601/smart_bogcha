@@ -81,3 +81,29 @@ export function initials(name: string): string {
 export function uid(prefix = "id"): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
 }
+
+export function addDays(iso: string, n: number): string {
+  const d = parseIso(iso);
+  d.setDate(d.getDate() + n);
+  return isoDate(d);
+}
+
+/** Sana tushgan haftaning dushanbasi. */
+export function mondayOf(iso: string): string {
+  const d = parseIso(iso);
+  const wd = d.getDay(); // 0 — yakshanba
+  return addDays(iso, wd === 0 ? -6 : 1 - wd);
+}
+
+/** Dushanbadan jumagacha 5 ta sana. */
+export function weekDays(mondayIso: string): string[] {
+  return [0, 1, 2, 3, 4].map((i) => addDays(mondayIso, i));
+}
+
+export function fmtWeek(mondayIso: string): string {
+  const a = parseIso(mondayIso);
+  const b = parseIso(addDays(mondayIso, 4));
+  return a.getMonth() === b.getMonth()
+    ? `${a.getDate()}–${b.getDate()}-${MONTHS[b.getMonth()]}`
+    : `${a.getDate()}-${MONTHS[a.getMonth()]} — ${b.getDate()}-${MONTHS[b.getMonth()]}`;
+}

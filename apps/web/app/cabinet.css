@@ -382,3 +382,14 @@
 .cab-journal__day button:hover { background: var(--tone-l); }
 .cab-journal__day small { font-size: 11px; color: var(--muted); }
 .cab-journal tfoot td, .cab-journal tfoot th { border-top: 2px solid #eef1f8; }
+
+/* Hafta ko‘rinishi va oldindan belgilash */
+.cab-day--future { border-style: dashed; background: #fafbff; }
+.cab-day--today:not(.cab-day--on) { border-color: var(--tone); }
+.cab-day--today:not(.cab-day--on) small:last-child { color: var(--tone); font-weight: 900; }
+.cab-readonly--plan { background: #e6efff; color: #1d3fbf; }
+.cab-jcell--future { background: repeating-linear-gradient(45deg, #f1f4fa, #f1f4fa 4px, #fff 4px, #fff 8px); border: 1.5px solid #e3e8f4; }
+.cab-journal__week { text-align: center; font-size: 12.5px; }
+.cab-journal__sep { border-left: 2px solid #e3e8f4; }
+.cab-journal__today button { background: var(--tone); color: #fff; }
+.cab-journal__today button small { color: #e8fff4; }
