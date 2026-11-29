@@ -19,7 +19,17 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.setGlobalPrefix("api");
-  app.enableCors({ origin: (process.env.WEB_ORIGIN ?? "http://localhost:3000").split(","), credentials: true });
+  // Ruxsat: .env dagi WEB_ORIGIN manzillari + shu kompyuterdagi istalgan port (localhost / 127.0.0.1)
+  const allowed = (process.env.WEB_ORIGIN ?? "http://localhost:3000").split(",").map((s) => s.trim());
+  const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+  app.enableCors({
+    origin: (origin: string | undefined, cb: (err: Error | null, ok?: boolean) => void) => {
+      if (!origin || allowed.includes(origin) || isLocal.test(origin)) return cb(null, true);
+      console.warn(`CORS: ruxsat berilmagan manzil — ${origin}. Uni .env dagi WEB_ORIGIN ga qo‘shing.`);
+      return cb(null, false);
+    },
+    credentials: true,
+  });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
