@@ -25,6 +25,8 @@ export type DemoState = {
   assessments: Assessment[];
   media: MediaPost[];
   messages: Message[];
+  /** Bola bo‘limida yig‘ilgan yulduzchalar: bola → bo‘lim → soni */
+  kidStars: Record<string, Record<string, number>>;
 };
 
 type Actions = {
@@ -47,6 +49,7 @@ type Actions = {
   sendMessage: (childId: string, from: Sender, text: string) => void;
   markRead: (childId: string, reader: Sender) => void;
   saveAssessment: (a: Assessment) => void;
+  addStar: (childId: string, section: string, n?: number) => void;
   reset: () => void;
 };
 
@@ -64,7 +67,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       if (raw) loaded = JSON.parse(raw) as DemoState;
     } catch {}
     // Eski saqlangan ma'lumotda yangi bo‘limlar bo‘lmasa — namunadan to‘ldiramiz
-    const seed = buildSeed();
+    const seed = { ...buildSeed(), kidStars: {} as DemoState["kidStars"] };
     setState(loaded ? { ...seed, ...loaded } : seed);
   }, []);
 
@@ -131,7 +134,12 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         update((s) => ({ ...s, messages: s.messages.map((m) => (m.childId === childId && m.from !== reader && !m.read ? { ...m, read: true } : m)) })),
       saveAssessment: (a) =>
         update((s) => ({ ...s, assessments: [...s.assessments.filter((x) => !(x.childId === a.childId && x.month === a.month)), a] })),
-      reset: () => setState(buildSeed()),
+      addStar: (childId, section, n = 1) =>
+        update((s) => {
+          const mine = s.kidStars?.[childId] ?? {};
+          return { ...s, kidStars: { ...s.kidStars, [childId]: { ...mine, [section]: (mine[section] ?? 0) + n } } };
+        }),
+      reset: () => setState({ ...buildSeed(), kidStars: {} }),
     }),
     [update]
   );

@@ -19,6 +19,7 @@ export default function ParentToday() {
   const photos = state.media.filter((m) => m.groupId === group.id && (m.childIds.length === 0 || m.childIds.includes(child.id))).slice(0, 4);
   const pay = state.payments.find((p) => p.childId === child.id && p.month === currentMonth);
   const unread = state.messages.filter((m) => m.childId === child.id && m.from !== "ota-ona" && !m.read);
+  const kidStars = Object.values(state.kidStars?.[child.id] ?? {}).reduce((a, b) => a + b, 0);
   const news = state.announcements.filter((a) => a.audience === "hammaga" || a.audience === group.id).slice(0, 2);
 
   const statusText = !att
@@ -45,6 +46,7 @@ export default function ParentToday() {
         <div className="kid-hero__status">
           <small>{fmtDate(workday)}</small>
           <Badge tone={statusTone as "gray" | "green" | "blue" | "red" | "orange"}>{statusText}</Badge>
+          <Link href="/bola" className="kid-hero__play">★ {kidStars} · Bolalar olamini ochish</Link>
         </div>
       </div>
 

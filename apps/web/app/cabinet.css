@@ -534,3 +534,5 @@
   .lightbox__nav--prev { left: 20px; }
   .lightbox__nav--next { right: 20px; }
 }
+.kid-hero__play { padding: 6px 14px; border-radius: 999px; background: #fff4cc; color: #6b4a00; font-weight: 900; font-size: 14px; }
+.kid-hero__play:hover { background: #ffe066; }
