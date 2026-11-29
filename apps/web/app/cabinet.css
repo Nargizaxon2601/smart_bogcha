@@ -39,7 +39,7 @@
 .cab-user__text { display: flex; flex-direction: column; line-height: 1.2; }
 .cab-user__text b { font-size: 15px; color: var(--navy); }
 .cab-user__text small { font-size: 13px; color: var(--muted); font-weight: 700; }
-.cab-demo-note { margin: 0 28px; padding: 10px 16px; border-radius: 14px; background: #fff4cc; color: #6b4a00; font-weight: 700; font-size: 14px; }
+.cab-demo-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 28px; padding: 10px 16px; border-radius: 14px; background: #fff4cc; color: #6b4a00; font-weight: 700; font-size: 14px; }
 .cab-content { padding: 20px 28px 40px; }
 .cab-only-mobile { display: none; }
 .cab-overlay { display: none; }
@@ -360,3 +360,6 @@
   .cab-skillbar__label { grid-column: 1 / -1; }
   .cab-bubble { max-width: 88%; }
 }
+
+.cab-switch { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 900; color: #6b4a00; }
+.cab-switch .cab-select { height: 40px; border-color: #f0d98a; max-width: 100%; }

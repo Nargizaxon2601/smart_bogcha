@@ -16,11 +16,13 @@ type Props = {
   userName: string;
   art: string;
   nav: NavItem[];
+  /** Namuna rejimida foydalanuvchini almashtirish uchun (ixtiyoriy). */
+  switcher?: ReactNode;
   children: ReactNode;
 };
 
 /** Barcha rollar uchun umumiy kabinet qobig‘i: chap menyu + yuqori panel. */
-export function Shell({ tone, roleLabel, userName, art, nav, children }: Props) {
+export function Shell({ tone, roleLabel, userName, art, nav, switcher, children }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -83,7 +85,10 @@ export function Shell({ tone, roleLabel, userName, art, nav, children }: Props) 
             </span>
           </div>
         </header>
-        <div className="cab-demo-note">Namuna ma’lumotlar bilan ishlayapti. Kiritgan o‘zgarishlaringiz shu brauzerda saqlanadi.</div>
+        <div className="cab-demo-note">
+          <span>Namuna ma’lumotlar bilan ishlayapti. Kiritgan o‘zgarishlaringiz shu brauzerda saqlanadi.</span>
+          {switcher}
+        </div>
         <main className="cab-content">{children}</main>
       </div>
     </div>
