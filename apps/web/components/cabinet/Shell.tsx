@@ -24,7 +24,8 @@ type Props = {
 
 /** Barcha rollar uchun umumiy kabinet qobig‘i: chap menyu + yuqori panel. */
 export function Shell({ tone, roleLabel, userName, art, nav, switcher, children }: Props) {
-  const pathname = usePathname();
+  // Joylashda manzillar "/" bilan tugashi mumkin — bir xil ko‘rinishga keltiramiz
+  const pathname = (usePathname() || "/").replace(/(.)\/$/, "$1");
   const [open, setOpen] = useState(false);
   const [isDemo, setIsDemo] = useState(false);
   useEffect(() => setIsDemo(!!getSession()?.demo), []);

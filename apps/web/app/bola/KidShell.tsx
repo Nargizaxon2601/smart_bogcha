@@ -8,7 +8,7 @@ import { stopSpeaking } from "@/lib/kid/sound";
 import { useKid } from "./useKid";
 
 export function KidShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+  const pathname = (usePathname() || "/").replace(/(.)\/$/, "$1");
   const { state, child, totalStars, setChildId, session, logout } = useKid();
   const isKid = !session.demo && session.user.role === "KID";
   const sec = sectionById(pathname.split("/")[2] ?? "");

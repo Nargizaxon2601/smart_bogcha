@@ -23,6 +23,13 @@ smart-bogcha/
 - **`ishga-tushirish.bat`** — ikki marta bosing: server va sayt ishga tushadi, brauzer o‘zi ochiladi. To‘xtatish — ochilgan ikki oynani yoping.
 - **`yangilash.bat`** — yangi kodni GitHub’dan olish va kutubxonalarni yangilash.
 
+## Internetga joylash (Render.com)
+
+Repozitoriyda `render.yaml` bor: sayt va server bitta veb-xizmatda, PostgreSQL bazasi bilan.
+Render → **New → Blueprint** → shu repozitoriy → **Apply**. Birinchi ishga tushishda bo‘sh bazaga namuna ma’lumotlar avtomatik yoziladi (parol: `parol123`).
+
+Bepul tarif cheklovlari: 15 daqiqa foydalanilmasa xizmat “uxlaydi” (keyingi ochilish ~1 daqiqa), yuklangan rasmlar qayta ishga tushganda o‘chadi, bepul baza muddati cheklangan.
+
 ## Tizimga kirish
 
 Server (`npm run dev:api`) va sayt (`npm run dev`) ikkalasi ishlab turganda, sayt **haqiqiy server bilan** ishlaydi: “Kirish” oynasida telefon va parol kiritiladi (namuna akkauntlar — `apps/api/README.md` da).

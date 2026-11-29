@@ -77,6 +77,11 @@ const STAFF: { name: string; pos: StaffPosition; group?: string; lead?: boolean 
 ];
 
 async function main() {
+  // "--if-empty": baza bo‘sh bo‘lsagina to‘ldiramiz (internetdagi serverda har ishga tushishda ishlaydi)
+  if (process.argv.includes("--if-empty") && (await prisma.kindergarten.count()) > 0) {
+    console.log("Bazada ma'lumot bor — namuna ma'lumotlar qayta yaratilmaydi.");
+    return;
+  }
   const password = process.env.SEED_PASSWORD ?? "parol123";
   const hash = await bcrypt.hash(password, 10);
 

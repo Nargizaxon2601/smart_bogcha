@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { existsSync, readFileSync } from "fs";
-import { resolve } from "path";
+import { join, resolve } from "path";
+import express from "express";
 import { NestFactory } from "@nestjs/core";
 import { ValidationPipe } from "@nestjs/common";
 
@@ -34,6 +35,17 @@ async function bootstrap() {
 
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
     console.warn("⚠  JWT_SECRET o‘rnatilmagan yoki juda qisqa — .env faylida uzun maxfiy satr yozing.");
+  }
+
+  // Internetga joylashda: eksport qilingan sayt (apps/web/out) ham shu serverdan beriladi
+  const webDir = resolve(process.env.WEB_DIR ?? resolve(__dirname, "..", "..", "web", "out"));
+  if (existsSync(join(webDir, "index.html"))) {
+    app.use(express.static(webDir, { extensions: ["html"] }));
+    app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
+      if (req.method !== "GET" || req.path.startsWith("/api")) return next();
+      res.status(404).sendFile(join(webDir, "404.html"));
+    });
+    console.log(`Sayt fayllari: ${webDir}`);
   }
 
   const port = Number(process.env.PORT ?? 4000);

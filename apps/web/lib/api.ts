@@ -5,7 +5,10 @@
  * Server manzili: NEXT_PUBLIC_API_URL (standart — http://localhost:4000/api).
  */
 
-export const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api").replace(/\/$/, "");
+// Internetda sayt va server bitta manzilda bo‘ladi ("/api"); kompyuterda server 4000-portda
+export const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === "production" ? "/api" : "http://localhost:4000/api")
+).replace(/\/$/, "");
 
 export type ApiRole = "DIRECTOR" | "TEACHER" | "PARENT" | "KID";
 
