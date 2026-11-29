@@ -21,6 +21,23 @@ function oddRound() {
   return { items: shuffle([...shuffle(s.group).slice(0, 3), odd]), odd, why: s.why };
 }
 
+/* ---------- "Keyingisi nima?" (naqsh) ---------- */
+const PATTERN_ITEMS = ["🔴", "🔵", "🟡", "🟢", "⭐", "🍎", "🐟", "🌸", "🚗", "🎈"];
+const SHAPES_OF = ["AB", "ABC", "AAB", "ABB", "AABB"];
+function patternRound() {
+  const shape = SHAPES_OF[Math.floor(Math.random() * SHAPES_OF.length)];
+  const letters = [...new Set(shape.split(""))];
+  const pick = shuffle(PATTERN_ITEMS).slice(0, letters.length);
+  const map = Object.fromEntries(letters.map((l, i) => [l, pick[i]]));
+  const len = shape.length * 2 + Math.floor(Math.random() * shape.length);
+  const seq = Array.from({ length: len + 1 }, (_, i) => map[shape[i % shape.length]]);
+  const answer = seq.pop()!;
+  const extra = PATTERN_ITEMS.find((x) => !pick.includes(x))!;
+  const opts = shuffle([...new Set([answer, ...pick, extra])]).slice(0, 3);
+  if (!opts.includes(answer)) opts[0] = answer;
+  return { seq, answer, opts: shuffle(opts) };
+}
+
 /* ---------- Xotira o‘yini ---------- */
 const PAIRS = ["🦁", "🐸", "🐼", "🦊", "🐧", "🐢", "🦋", "🐳"];
 type CardT = { id: number; pic: string; open: boolean; done: boolean };
@@ -29,7 +46,10 @@ const newDeck = (n: number): CardT[] => shuffle(PAIRS.slice(0, n).flatMap((p) =>
 export default function Logic() {
   const { star } = useKid("mantiq");
   const { good, bad, view } = useReward(star);
-  const [game, setGame] = useState<"odd" | "memory">("odd");
+  const [game, setGame] = useState<"odd" | "pattern" | "memory">("odd");
+  const [pr, setPr] = useState(patternRound);
+  const [pWrong, setPWrong] = useState<string[]>([]);
+  const [pDone, setPDone] = useState(false);
 
   // Ortiqchasini top
   const [r, setR] = useState(oddRound);
@@ -90,10 +110,41 @@ export default function Logic() {
     <main className="kid-page">
       <div className="kid-modes" role="tablist" aria-label="O‘yin">
         <button type="button" role="tab" aria-selected={game === "odd"} className={`kid-mode ${game === "odd" ? "kid-mode--on" : ""}`} onClick={() => { setGame("odd"); speak("Qaysi biri ortiqcha?"); }}>🔍 Ortiqchasini top</button>
+        <button type="button" role="tab" aria-selected={game === "pattern"} className={`kid-mode ${game === "pattern" ? "kid-mode--on" : ""}`} onClick={() => { setGame("pattern"); speak("Keyingisi nima bo‘ladi?"); }}>➡️ Keyingisi nima?</button>
         <button type="button" role="tab" aria-selected={game === "memory"} className={`kid-mode ${game === "memory" ? "kid-mode--on" : ""}`} onClick={() => { setGame("memory"); speak("Bir xil rasmlarni top"); }}>🧠 Xotira o‘yini</button>
       </div>
 
-      {game === "odd" ? (
+      {game === "pattern" ? (
+        <div className="kid-game">
+          <p className="kid-q">Keyingisi nima bo‘ladi?</p>
+          <div className="pattern">
+            {pr.seq.map((x, i) => <span key={i} className="pattern__item">{x}</span>)}
+            <span className={`pattern__item pattern__item--q ${pDone ? "pattern__item--ok" : ""}`}>{pDone ? pr.answer : "?"}</span>
+          </div>
+          <div className="kid-opts kid-opts--big">
+            {pr.opts.map((x) => (
+              <button
+                key={x}
+                type="button"
+                className={`kid-opt kid-opt--emoji ${pWrong.includes(x) ? "kid-opt--wrong" : ""}`}
+                disabled={pWrong.includes(x) || pDone}
+                onClick={() => {
+                  if (x === pr.answer) {
+                    good();
+                    setPDone(true);
+                    setTimeout(() => { setPr(patternRound()); setPWrong([]); setPDone(false); }, 1400);
+                  } else {
+                    bad();
+                    setPWrong((w) => [...w, x]);
+                  }
+                }}
+              >
+                {x}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : game === "odd" ? (
         <div className="kid-game">
           <p className="kid-q">Qaysi biri ortiqcha?</p>
           <div className="kid-opts kid-opts--big">

@@ -8,7 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Announcement, Assessment, Attendance, AttendanceStatus, Child, DailyReport, Group, MediaPost, Message, Payment, ScheduleItem, Sender, Staff, WeekDay, WeekMenu } from "./types";
 import { buildSeed } from "./seed";
-import { lastWorkdays, monthKey, uid } from "./format";
+import { lastWorkdays, monthKey, todayIso, uid } from "./format";
 
 const KEY = "sb-demo-v1";
 
@@ -27,6 +27,8 @@ export type DemoState = {
   messages: Message[];
   /** Bola bo‘limida yig‘ilgan yulduzchalar: bola → bo‘lim → soni */
   kidStars: Record<string, Record<string, number>>;
+  /** Kunlar bo‘yicha yulduzchalar: bola → YYYY-MM-DD → soni */
+  kidDaily: Record<string, Record<string, number>>;
 };
 
 type Actions = {
@@ -67,7 +69,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       if (raw) loaded = JSON.parse(raw) as DemoState;
     } catch {}
     // Eski saqlangan ma'lumotda yangi bo‘limlar bo‘lmasa — namunadan to‘ldiramiz
-    const seed = { ...buildSeed(), kidStars: {} as DemoState["kidStars"] };
+    const seed = { ...buildSeed(), kidStars: {} as DemoState["kidStars"], kidDaily: {} as DemoState["kidDaily"] };
     setState(loaded ? { ...seed, ...loaded } : seed);
   }, []);
 
@@ -137,9 +139,15 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       addStar: (childId, section, n = 1) =>
         update((s) => {
           const mine = s.kidStars?.[childId] ?? {};
-          return { ...s, kidStars: { ...s.kidStars, [childId]: { ...mine, [section]: (mine[section] ?? 0) + n } } };
+          const day = todayIso();
+          const daily = s.kidDaily?.[childId] ?? {};
+          return {
+            ...s,
+            kidStars: { ...s.kidStars, [childId]: { ...mine, [section]: (mine[section] ?? 0) + n } },
+            kidDaily: { ...s.kidDaily, [childId]: { ...daily, [day]: (daily[day] ?? 0) + n } },
+          };
         }),
-      reset: () => setState({ ...buildSeed(), kidStars: {} }),
+      reset: () => setState({ ...buildSeed(), kidStars: {}, kidDaily: {} }),
     }),
     [update]
   );

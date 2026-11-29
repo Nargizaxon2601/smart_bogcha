@@ -182,3 +182,88 @@
 @media (prefers-reduced-motion: reduce) {
   .kid *, .kid *::before, .kid *::after { animation: none !important; transition: none !important; }
 }
+
+/* ============ Boyitilgan bo‘limlar ============ */
+/* Quyoshcha */
+.mascot { display: flex; align-items: center; gap: 10px; max-width: 100%; }
+.mascot--right { flex-direction: row-reverse; }
+.mascot__btn { border: 0; background: none; padding: 0; flex: none; cursor: pointer; }
+.mascot__svg { animation: mascotBob 3s ease-in-out infinite; overflow: visible; }
+.mascot__rays { transform-origin: 60px 60px; animation: mascotSpin 18s linear infinite; }
+.mascot__svg--wow { animation: mascotJump .6s ease-in-out 3; }
+.mascot__hand { transform-origin: 98px 70px; animation: mascotWave .8s ease-in-out infinite alternate; }
+.mascot__bubble { position: relative; margin: 0; padding: 14px 18px; border-radius: 22px; background: #fff; font-weight: 800; font-size: 19px; line-height: 1.4; box-shadow: 0 6px 18px rgba(31, 39, 71, .1); animation: kidPop .35s; }
+.mascot--left .mascot__bubble::before { content: ""; position: absolute; left: -10px; top: 50%; width: 20px; height: 20px; background: #fff; transform: translateY(-50%) rotate(45deg); }
+@keyframes mascotBob { 50% { transform: translateY(-6px); } }
+@keyframes mascotSpin { to { transform: rotate(360deg); } }
+@keyframes mascotJump { 50% { transform: translateY(-18px) scale(1.05); } }
+@keyframes mascotWave { to { transform: rotate(-25deg); } }
+
+/* Bosh sahifa: salomlashish va maqsad */
+.kid-hello { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; max-width: 1200px; margin: 20px auto 0; padding: 0 20px; }
+.kid-hello .mascot { flex: 1 1 420px; }
+.kid-goal { flex: 0 1 380px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 20px; border-radius: 28px; background: #fff; box-shadow: 0 10px 26px rgba(31, 39, 71, .1); }
+.kid-goal__title { font-weight: 900; font-size: 20px; }
+.kid-goal__stars { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; font-size: 30px; color: #E3E8F4; }
+.kid-goal__stars .on { color: #ffc21a; text-shadow: 0 2px 0 #e59400; animation: kidPop .3s; }
+.kid-goal__streak { font-weight: 900; color: #d9480f; }
+.kid-week { display: flex; gap: 6px; }
+.kid-week__day { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 38px; padding: 4px 0; border-radius: 12px; background: #f4f6fb; }
+.kid-week__day i { font-style: normal; height: 22px; font-size: 18px; }
+.kid-week__day small { font-weight: 800; font-size: 12px; color: var(--muted); }
+.kid-week__day--on { background: #fff0e0; }
+.kid-week__day--today { outline: 2px solid #ffc21a; }
+
+/* Vatanim */
+.flag { width: min(100%, 600px); height: auto; border-radius: 10px; box-shadow: 0 10px 26px rgba(31, 39, 71, .15); background: #fff; }
+.flag rect:not([fill="none"]) { cursor: pointer; transition: fill .2s; }
+.flag rect:not([fill="none"]):hover { filter: brightness(.95); }
+.flag__bad { stroke: #ff8a2b; stroke-width: 3; stroke-dasharray: 8 6; animation: flagBlink .6s 3; }
+@keyframes flagBlink { 50% { stroke-opacity: .2; } }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; width: 100%; }
+.fact { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 16px; border: 0; border-radius: 26px; background: #fff; text-align: center; font-weight: 700; font-size: 17px; line-height: 1.45; color: #3a4466; box-shadow: 0 6px 0 #d5dbea; }
+.fact b { font-size: 22px; font-weight: 900; color: var(--k); }
+.fact small { position: absolute; top: 10px; right: 12px; font-size: 18px; }
+.fact__pic { font-size: 64px; line-height: 1.1; }
+.fact--animal .fact__pic { font-size: 74px; }
+.holidays { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.holiday { width: 100%; display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 0; border-radius: 24px; background: #fff; text-align: left; box-shadow: 0 5px 0 #d5dbea; }
+.holiday__pic { font-size: 46px; flex: none; }
+.holiday__date { flex: none; min-width: 120px; padding: 8px 12px; border-radius: 16px; background: var(--kbg); color: var(--k); font-weight: 900; text-align: center; font-size: 18px; }
+.holiday__text { display: flex; flex-direction: column; font-weight: 700; color: #3a4466; font-size: 17px; }
+.holiday__text b { font-size: 20px; color: var(--navy); }
+
+/* Hayvonlar */
+.kid-opt--named { flex-direction: column; gap: 4px; font-size: 64px; }
+.kid-opt--named small { font-size: 16px; font-weight: 900; color: #3a4466; }
+.kid-card.kid-card--q { cursor: pointer; }
+
+/* Harf chizish */
+.trace { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.trace__board { position: relative; width: min(86vw, 360px); aspect-ratio: 1; border-radius: 32px; background: #fff; border: 4px solid var(--kbg); box-shadow: 0 12px 30px rgba(31, 39, 71, .1); overflow: hidden; }
+.trace__board canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.trace__board canvas:last-child { cursor: crosshair; }
+.trace__pick { display: flex; align-items: center; gap: 14px; }
+.trace__info { font-size: 24px; font-weight: 800; }
+.trace__info b { font-size: 34px; color: var(--k); }
+
+/* Qo‘shish */
+.add-card { width: min(100%, 680px); }
+.add-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+.add-group { display: flex; flex-wrap: wrap; justify-content: center; max-width: 220px; padding: 8px; border-radius: 20px; background: var(--kbg); }
+.add-group .count-item { font-size: 40px; }
+.add-sign { font-size: 56px; font-weight: 900; color: var(--k); }
+.add-eq { font-size: 40px; font-weight: 900; }
+
+/* Naqsh */
+.pattern { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 18px; border-radius: 28px; background: #fff; box-shadow: 0 10px 26px rgba(31, 39, 71, .08); }
+.pattern__item { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; font-size: 44px; }
+.pattern__item--q { border-radius: 18px; border: 4px dashed var(--k); color: var(--k); font-weight: 900; }
+.pattern__item--ok { border-style: solid; background: #d3f9d8; border-color: #2fb344; animation: kidPop .3s; }
+
+@media (max-width: 600px) {
+  .kid-hello .mascot { flex-direction: column; text-align: center; }
+  .mascot--left .mascot__bubble::before { left: 50%; top: -8px; transform: translateX(-50%) rotate(45deg); }
+  .holiday { flex-wrap: wrap; }
+  .pattern__item { width: 48px; height: 48px; font-size: 32px; }
+}

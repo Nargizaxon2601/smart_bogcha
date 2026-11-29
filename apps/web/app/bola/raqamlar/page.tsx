@@ -17,10 +17,24 @@ function makeRound() {
   return { n, thing, opts: shuffle([...opts]) };
 }
 
+function addRound() {
+  const a = 1 + Math.floor(Math.random() * 5);
+  const b = 1 + Math.floor(Math.random() * 5);
+  const sum = a + b;
+  const thing = THINGS[Math.floor(Math.random() * THINGS.length)];
+  const opts = new Set([sum]);
+  while (opts.size < 3) {
+    const x = sum + (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 2));
+    if (x >= 1 && x <= 10) opts.add(x);
+  }
+  return { a, b, sum, thing, opts: shuffle([...opts]) };
+}
+
 export default function Numbers() {
   const { star } = useKid("raqamlar");
   const { good, bad, view } = useReward(star);
-  const [mode, setMode] = useState<"learn" | "play">("learn");
+  const [mode, setMode] = useState<"learn" | "play" | "add">("learn");
+  const [ar, setAr] = useState(addRound);
   const [num, setNum] = useState(1);
   const [counted, setCounted] = useState(0);
   const [round, setRound] = useState(makeRound);
@@ -54,10 +68,49 @@ export default function Numbers() {
     <main className="kid-page">
       <div className="kid-modes" role="tablist" aria-label="Rejim">
         <button type="button" role="tab" aria-selected={mode === "learn"} className={`kid-mode ${mode === "learn" ? "kid-mode--on" : ""}`} onClick={() => setMode("learn")}>📖 O‘rganamiz</button>
-        <button type="button" role="tab" aria-selected={mode === "play"} className={`kid-mode ${mode === "play" ? "kid-mode--on" : ""}`} onClick={() => { setMode("play"); speak("Nechta? Sanab ko‘r!"); }}>🎮 Sanaymiz</button>
+        <button type="button" role="tab" aria-selected={mode === "play"} className={`kid-mode ${mode === "play" ? "kid-mode--on" : ""}`} onClick={() => { setMode("play"); setWrong([]); speak("Nechta? Sanab ko‘r!"); }}>🎮 Sanaymiz</button>
+        <button type="button" role="tab" aria-selected={mode === "add"} className={`kid-mode ${mode === "add" ? "kid-mode--on" : ""}`} onClick={() => { setMode("add"); setWrong([]); speak(`${WORDS[ar.a]} qo‘shuv ${WORDS[ar.b]} nechchi bo‘ladi?`); }}>➕ Qo‘shamiz</button>
       </div>
 
-      {mode === "learn" ? (
+      {mode === "add" ? (
+        <div className="kid-game">
+          <p className="kid-q">Hammasi bo‘lib nechta?</p>
+          <div className="kid-card kid-card--q add-card">
+            <div className="add-row">
+              <span className="add-group">{Array.from({ length: ar.a }).map((_, i) => <span key={i} className="count-item">{ar.thing}</span>)}</span>
+              <span className="add-sign">+</span>
+              <span className="add-group">{Array.from({ length: ar.b }).map((_, i) => <span key={i} className="count-item">{ar.thing}</span>)}</span>
+            </div>
+            <p className="add-eq">{ar.a} + {ar.b} = ?</p>
+          </div>
+          <div className="kid-opts">
+            {ar.opts.map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={`kid-opt ${wrong.includes(n) ? "kid-opt--wrong" : ""}`}
+                disabled={wrong.includes(n)}
+                onClick={() => {
+                  if (n === ar.sum) {
+                    good();
+                    setTimeout(() => {
+                      const r = addRound();
+                      setAr(r);
+                      setWrong([]);
+                      speak(`${WORDS[r.a]} qo‘shuv ${WORDS[r.b]}`);
+                    }, 1300);
+                  } else {
+                    bad();
+                    setWrong((w) => [...w, n]);
+                  }
+                }}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : mode === "learn" ? (
         <>
           <div className="nums">
             {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (

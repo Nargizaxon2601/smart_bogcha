@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useReward } from "@/components/kid/Reward";
 import { sample, speak, click } from "@/lib/kid/sound";
 import { useKid } from "../useKid";
+import { TraceLetter } from "@/components/kid/TraceLetter";
 
 type Letter = { l: string; word: string; pic: string };
 const ABC: Letter[] = [
@@ -23,7 +24,8 @@ const COLORS = ["#2F6BFF", "#FF8A2B", "#E0469C", "#1FB97A", "#7B3FF2", "#FF5A5F"
 export default function Letters() {
   const { star } = useKid("harflar");
   const { good, bad, view } = useReward(star);
-  const [mode, setMode] = useState<"learn" | "play">("learn");
+  const [mode, setMode] = useState<"learn" | "play" | "trace">("learn");
+  const [traceIdx, setTraceIdx] = useState(0);
   const [open, setOpen] = useState<Letter | null>(null);
 
   const newRound = () => {
@@ -54,9 +56,32 @@ export default function Letters() {
       <div className="kid-modes" role="tablist" aria-label="Rejim">
         <button type="button" role="tab" aria-selected={mode === "learn"} className={`kid-mode ${mode === "learn" ? "kid-mode--on" : ""}`} onClick={() => setMode("learn")}>📖 O‘rganamiz</button>
         <button type="button" role="tab" aria-selected={mode === "play"} className={`kid-mode ${mode === "play" ? "kid-mode--on" : ""}`} onClick={() => { setMode("play"); speak("Rasmdagi so‘z qaysi harf bilan boshlanadi?"); }}>🎮 O‘ynaymiz</button>
+        <button type="button" role="tab" aria-selected={mode === "trace"} className={`kid-mode ${mode === "trace" ? "kid-mode--on" : ""}`} onClick={() => { setMode("trace"); speak(`${ABC[traceIdx].l} harfini chiz`); }}>✏️ Chizamiz</button>
       </div>
 
-      {mode === "learn" ? (
+      {mode === "trace" ? (
+        <div className="kid-game">
+          <div className="trace__pick">
+            <button type="button" className="kid-btn" onClick={() => setTraceIdx((i) => (i + ABC.length - 1) % ABC.length)} aria-label="Oldingi harf">‹</button>
+            <span className="trace__info"><b>{ABC[traceIdx].l}</b> — {ABC[traceIdx].word} <span aria-hidden="true">{ABC[traceIdx].pic}</span></span>
+            <button type="button" className="kid-btn" onClick={() => setTraceIdx((i) => (i + 1) % ABC.length)} aria-label="Keyingi harf">›</button>
+          </div>
+          <TraceLetter
+            key={ABC[traceIdx].l}
+            letter={ABC[traceIdx].l}
+            color={COLORS[traceIdx % COLORS.length]}
+            onCheck={(ok) => {
+              if (ok) {
+                good();
+                setTimeout(() => setTraceIdx((i) => (i + 1) % ABC.length), 1400);
+              } else {
+                bad();
+                speak("Harf ustidan yurib chiz");
+              }
+            }}
+          />
+        </div>
+      ) : mode === "learn" ? (
         <>
           <div className="abc">
             {ABC.map((x, i) => (

@@ -19,6 +19,8 @@ export const SECTIONS: Section[] = [
   { id: "rasm", href: "/bola/rasm", title: "Rasm chizish", hint: "Chiz va bo‘ya", pic: "🖍️", color: "#FF5A5F", bg: "#FFE3E4" },
   { id: "musiqa", href: "/bola/musiqa", title: "Musiqa", hint: "Kuy chal", pic: "🎵", color: "#00A3BF", bg: "#DDF5FA" },
   { id: "odob", href: "/bola/odob", title: "Odob va mehr", hint: "Yaxshi bola bo‘lamiz", pic: "💛", color: "#C47D00", bg: "#FFF3CC" },
+  { id: "hayvonlar", href: "/bola/hayvonlar", title: "Hayvonlar", hint: "Kim qayerda yashaydi?", pic: "🐮", color: "#5C940D", bg: "#EAF6D8" },
+  { id: "vatanim", href: "/bola/vatanim", title: "Vatanim", hint: "O‘zbekistonni bilamiz", pic: "🕌", color: "#1971C2", bg: "#E0EEFF" },
 ];
 
 export const sectionById = (id: string) => SECTIONS.find((s) => s.id === id);
