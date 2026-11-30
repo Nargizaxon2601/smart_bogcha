@@ -18,6 +18,7 @@ export function DirectorShell({ children }: { children: ReactNode }) {
     { href: "/direktor/menyu", label: "Menyu va kun tartibi", icon: "menu" },
     { href: "/direktor/elonlar", label: "E’lonlar", icon: "announce" },
     { href: "/direktor/statistika", label: "Statistika", icon: "stats" },
+    { href: "/direktor/reyting", label: "Tarbiyachilar reytingi", icon: "star" },
   ];
 
   return (

@@ -28,6 +28,9 @@ export type Child = {
   parentPhone: string;
   enrolledAt: string; // YYYY-MM-DD
   monthlyFee: number; // so'm
+  /** Allergen kalitlari (lib/demo/allergens.ts) */
+  allergies?: string[];
+  allergyNote?: string;
 };
 
 export type StaffPosition = "tarbiyachi" | "yordamchi tarbiyachi" | "oshpaz" | "hamshira" | "metodist";
@@ -120,4 +123,20 @@ export type Assessment = {
   month: string; // YYYY-MM
   scores: Record<SkillKey, number>; // 1–5
   note: string;
+};
+
+/** Ota-onaning tarbiyachiga bahosi */
+export type Review = {
+  id: ID;
+  teacherId: ID; // xodim (Staff) IDsi
+  childId: ID;
+  rating: number; // 1–5
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Faqat direktorga ko‘rinadi */
+  parentName?: string;
+  childName?: string;
+  /** Joriy ota-onaning o‘z bahosi */
+  mine?: boolean;
 };

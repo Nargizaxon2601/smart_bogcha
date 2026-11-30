@@ -6,6 +6,8 @@ import { Card, Avatar, Badge, Dialog, Empty } from "@/components/cabinet/ui";
 import { Icon } from "@/components/cabinet/icons";
 import { ageYears, fmtMoney, todayIso } from "@/lib/demo/format";
 import type { AttendanceStatus, Gender } from "@/lib/demo/types";
+import { AllergyBadges, AllergyEditor } from "@/components/cabinet/Allergy";
+import { ALLERGENS, hasAllergy } from "@/lib/demo/allergens";
 
 const STATUS: Record<AttendanceStatus, { label: string; tone: "green" | "orange" | "blue" | "red" }> = {
   keldi: { label: "Keldi", tone: "green" },
@@ -15,8 +17,10 @@ const STATUS: Record<AttendanceStatus, { label: string; tone: "green" | "orange"
 };
 
 export default function ChildrenPage() {
-  const { state, workday, currentMonth, addChild, removeChild } = useDemo();
+  const { state, workday, currentMonth, addChild, removeChild, setAllergies } = useDemo();
   const [q, setQ] = useState("");
+  const [onlyAllergy, setOnlyAllergy] = useState(false);
+  const [editAllergy, setEditAllergy] = useState<string | null>(null);
   const [group, setGroup] = useState("all");
   const [open, setOpen] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -26,9 +30,12 @@ export default function ChildrenPage() {
     const s = q.trim().toLowerCase();
     return state.children
       .filter((c) => (group === "all" ? true : c.groupId === group))
+      .filter((c) => !onlyAllergy || hasAllergy(c))
       .filter((c) => !s || `${c.firstName} ${c.lastName} ${c.parentName} ${c.parentPhone}`.toLowerCase().includes(s))
       .sort((a, b) => a.firstName.localeCompare(b.firstName));
-  }, [state.children, q, group]);
+  }, [state.children, q, group, onlyAllergy]);
+  const allergic = state.children.filter(hasAllergy).length;
+  const editing = state.children.find((c) => c.id === editAllergy);
 
   const onAdd = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -44,6 +51,8 @@ export default function ChildrenPage() {
       parentPhone: String(f.get("parentPhone")).trim(),
       enrolledAt: todayIso(),
       monthlyFee: Number(f.get("monthlyFee")) || 0,
+      allergies: f.getAll("allergies").map(String),
+      allergyNote: String(f.get("allergyNote") ?? "").trim(),
     }, { parentPassword: String(f.get("parentPassword") ?? "") || undefined });
     setOpen(false);
   };
@@ -62,6 +71,10 @@ export default function ChildrenPage() {
               <option key={g.id} value={g.id}>{g.name}</option>
             ))}
           </select>
+          <label className="cab-check">
+            <input type="checkbox" checked={onlyAllergy} onChange={(e) => setOnlyAllergy(e.target.checked)} />
+            Allergiyasi borlar ({allergic})
+          </label>
           <span className="cab-muted">{list.length} ta bola</span>
           <button type="button" className="btn btn--primary cab-ml-auto" onClick={() => setOpen(true)}>
             <Icon name="plus" size={20} /> Bola qo‘shish
@@ -76,6 +89,7 @@ export default function ChildrenPage() {
                 <th>Yoshi</th>
                 <th>Guruh</th>
                 <th>Ota-ona</th>
+                <th>Allergiya</th>
                 <th>Bugun</th>
                 <th>Shu oy to‘lov</th>
                 <th><span className="sr-only">Amallar</span></th>
@@ -104,6 +118,14 @@ export default function ChildrenPage() {
                       <span className="cab-stack">
                         <span>{c.parentName}</span>
                         <a className="cab-muted" href={`tel:${c.parentPhone.replace(/\s/g, "")}`}>{c.parentPhone}</a>
+                      </span>
+                    </td>
+                    <td>
+                      <span className="cab-confirm">
+                        <AllergyBadges child={c} compact />
+                        <button type="button" className="cab-btn-sm" onClick={() => setEditAllergy(c.id)} aria-label={`${name} allergiyalarini tahrirlash`}>
+                          {hasAllergy(c) ? "Tahrirlash" : "+ Qo‘shish"}
+                        </button>
                       </span>
                     </td>
                     <td>{st ? <Badge tone={STATUS[st.status].tone}>{STATUS[st.status].label}{st.checkIn ? ` ${st.checkIn}` : ""}</Badge> : <Badge tone="gray">Belgilanmagan</Badge>}</td>
@@ -160,8 +182,32 @@ export default function ChildrenPage() {
             <input type="text" name="parentPassword" minLength={6} placeholder="Kamida 6 belgi" autoComplete="off" />
             <small className="cab-muted">Ota-ona shu telefon va parol bilan kiradi. Ota-ona tizimda allaqachon bo‘lsa (boshqa farzandi orqali), bo‘sh qoldiring.</small>
           </label>
+          <fieldset className="cab-report__block">
+            <legend>Allergiyalar (bo‘lsa)</legend>
+            <div className="cab-chips">
+              {ALLERGENS.map((a) => (
+                <label key={a.key} className="cab-chipcheck">
+                  <input type="checkbox" name="allergies" value={a.key} />
+                  <span><span aria-hidden="true">{a.pic}</span> {a.label}</span>
+                </label>
+              ))}
+            </div>
+            <input name="allergyNote" className="cab-cell" placeholder="Qo‘shimcha izoh (ixtiyoriy)" maxLength={300} />
+          </fieldset>
           <button type="submit" className="btn btn--primary btn--lg btn--block">Saqlash</button>
         </form>
+      </Dialog>
+
+      <Dialog open={!!editing} title={editing ? `${editing.firstName} ${editing.lastName} — allergiyalar` : ""} onClose={() => setEditAllergy(null)}>
+        {editing && (
+          <AllergyEditor
+            key={editing.id}
+            initial={editing.allergies ?? []}
+            initialNote={editing.allergyNote ?? ""}
+            onSave={(keys, note) => { setAllergies(editing.id, keys, note); setEditAllergy(null); }}
+            onCancel={() => setEditAllergy(null)}
+          />
+        )}
       </Dialog>
     </>
   );

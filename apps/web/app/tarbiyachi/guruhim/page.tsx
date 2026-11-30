@@ -9,12 +9,17 @@ import { MoodFace } from "@/components/cabinet/MoodFace";
 import { ageYears, fmtDate, lastWorkdays, weekdayShort } from "@/lib/demo/format";
 import type { AttendanceStatus } from "@/lib/demo/types";
 import { useTeacher } from "../useTeacher";
+import { AllergyBadges, AllergyEditor } from "@/components/cabinet/Allergy";
+import { Dialog } from "@/components/cabinet/ui";
+import { hasAllergy } from "@/lib/demo/allergens";
 
 const DOT: Record<AttendanceStatus, string> = { keldi: "#1FB97A", kasal: "#FF8A2B", sababli: "#2F6BFF", kelmadi: "#FF5A5F" };
 
 export default function MyGroupPage() {
-  const { state, group, kids } = useTeacher();
+  const { state, group, kids, setAllergies } = useTeacher();
   const [q, setQ] = useState("");
+  const [edit, setEdit] = useState<string | null>(null);
+  const editing = kids.find((k) => k.id === edit);
   const days = lastWorkdays(5);
   const maps = days.map((d) => attendanceOn(state, d));
   const s = q.trim().toLowerCase();
@@ -49,6 +54,16 @@ export default function MyGroupPage() {
                 </span>
                 {lastReport && <MoodFace mood={lastReport.mood} size={32} />}
               </div>
+              {hasAllergy(k) ? (
+                <div className="allergy-box">
+                  <span>⚠ Allergiya:</span>
+                  <AllergyBadges child={k} />
+                  {k.allergyNote && <small>{k.allergyNote}</small>}
+                  <button type="button" className="cab-btn-sm" onClick={() => setEdit(k.id)}>Tahrirlash</button>
+                </div>
+              ) : (
+                <button type="button" className="cab-btn-sm allergy-add" onClick={() => setEdit(k.id)}>+ Allergiya qo‘shish</button>
+              )}
               <div className="cab-week" aria-label="Oxirgi 5 kun davomati">
                 {days.map((d, i) => {
                   const st = maps[i].get(k.id)?.status;
@@ -76,6 +91,18 @@ export default function MyGroupPage() {
           );
         })}
       </div>
+
+      <Dialog open={!!editing} title={editing ? `${editing.firstName} ${editing.lastName} — allergiyalar` : ""} onClose={() => setEdit(null)}>
+        {editing && (
+          <AllergyEditor
+            key={editing.id}
+            initial={editing.allergies ?? []}
+            initialNote={editing.allergyNote ?? ""}
+            onSave={(keys, note) => { setAllergies(editing.id, keys, note); setEdit(null); }}
+            onCancel={() => setEdit(null)}
+          />
+        )}
+      </Dialog>
     </>
   );
 }

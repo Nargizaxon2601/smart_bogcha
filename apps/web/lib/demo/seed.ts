@@ -3,7 +3,7 @@
  * tasodifiy (lekin har safar bir xil) yaratiladi. Backend ulanganda bu fayl
  * o‘rniga API ishlatiladi.
  */
-import type { Announcement, Assessment, Attendance, Child, DailyReport, Group, MealAmount, MediaPost, Message, Mood, Payment, ScheduleItem, SkillKey, Staff, WeekMenu } from "./types";
+import type { Announcement, Assessment, Attendance, Child, DailyReport, Group, MealAmount, MediaPost, Message, Mood, Payment, Review, ScheduleItem, SkillKey, Staff, WeekMenu } from "./types";
 import { isoDate, lastWorkdays, prevMonthKeys, monthKey } from "./format";
 import { LESSONS, SKILLS } from "./labels";
 
@@ -71,6 +71,8 @@ export function buildSeed(now = new Date()) {
         parentPhone: `+998 9${Math.floor(r() * 10)} ${100 + Math.floor(r() * 899)} ${10 + Math.floor(r() * 89)} ${10 + Math.floor(r() * 89)}`,
         enrolledAt: `${now.getFullYear() - (r() < 0.5 ? 1 : 0)}-09-01`,
         monthlyFee: FEE_BY_GROUP[g.id],
+        allergies: [],
+        allergyNote: "",
       });
     }
   }
@@ -180,7 +182,24 @@ export function buildSeed(now = new Date()) {
     });
   }
 
-  return { groups: SEED_GROUPS, staff: SEED_STAFF, children, attendance, payments, announcements, menu: SEED_MENU, schedule: SEED_SCHEDULE, reports, assessments, media, messages };
+  /* Allergiyalar (namuna): har guruhda bir-ikki bola */
+  const ALLERGY_SETS = [["sut"], ["tuxum"], ["yongoq"], ["sitrus"], ["olma"], ["qulupnay", "shokolad"], ["baliq"], ["pomidor"]];
+  children.forEach((c, i) => {
+    if (i % 8 === 3) c.allergies = ALLERGY_SETS[i % ALLERGY_SETS.length];
+    if (i % 24 === 3) c.allergyNote = "Allergiya kuchli — shifokor tavsiyasi bor.";
+  });
+
+  /* Tarbiyachilarga baholar */
+  const REVIEW_TEXTS = ["Farzandim bog‘chaga xursand boradi, rahmat!", "Juda mehribon va e’tiborli. Hisobotlar juda qulay.", "Mashg‘ulotlar qiziqarli, bolam ko‘p narsa o‘rgandi.", "Yaxshi, lekin rasmlarni ko‘proq yuborsangiz.", ""];
+  const reviews: Review[] = [];
+  for (const g of SEED_GROUPS) {
+    if (!g.teacherId) continue;
+    children.filter((c) => c.groupId === g.id).slice(1, 5).forEach((c, i) => {
+      reviews.push({ id: `r_${c.id}`, teacherId: g.teacherId!, childId: c.id, rating: i === 3 ? 4 : 5, comment: REVIEW_TEXTS[i % REVIEW_TEXTS.length], createdAt: ago(30 + i * 20), updatedAt: ago(30 + i * 20), parentName: c.parentName, childName: `${c.firstName} ${c.lastName}` });
+    });
+  }
+
+  return { groups: SEED_GROUPS, staff: SEED_STAFF, children, reviews, attendance, payments, announcements, menu: SEED_MENU, schedule: SEED_SCHEDULE, reports, assessments, media, messages };
 }
 
 export const SEED_MENU: WeekMenu = {

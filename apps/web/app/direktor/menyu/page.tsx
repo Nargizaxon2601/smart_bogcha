@@ -6,6 +6,9 @@ import { Card } from "@/components/cabinet/ui";
 import { Icon } from "@/components/cabinet/icons";
 import { uid } from "@/lib/demo/format";
 import type { Meal, ScheduleItem, WeekDay } from "@/lib/demo/types";
+import { dayConflicts } from "@/lib/demo/allergens";
+import { ConflictLine } from "@/components/cabinet/Allergy";
+import { groupName } from "@/lib/demo/store";
 
 const DAYS: WeekDay[] = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma"];
 const MEALS: { key: keyof Meal; label: string }[] = [
@@ -61,6 +64,32 @@ export default function MenuPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      </Card>
+
+      <Card title="Allergiya bo‘yicha ogohlantirishlar" className="cab-span-3">
+        <p className="cab-muted cab-mb">Menyu bolalarning allergiyalari bilan avtomatik solishtiriladi. Taomni o‘zgartirsangiz, ro‘yxat darhol yangilanadi.</p>
+        <div className="conflict-days">
+          {DAYS.map((d) => {
+            const list = dayConflicts(state.children, state.menu, d);
+            return (
+              <div key={d} className={`conflict-day ${list.length ? "conflict-day--warn" : ""}`}>
+                <b>{d}</b>
+                {list.length === 0 ? (
+                  <span className="cab-ok"><Icon name="check" size={16} /> Muammo yo‘q</span>
+                ) : (
+                  <ul>
+                    {list.map(({ child, conflicts }) => (
+                      <li key={child.id}>
+                        <span className="conflict-who">⚠ {child.firstName} {child.lastName} <small>({groupName(state, child.groupId)})</small></span>
+                        <ConflictLine conflicts={conflicts} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </div>
       </Card>
 

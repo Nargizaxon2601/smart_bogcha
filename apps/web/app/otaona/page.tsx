@@ -7,6 +7,8 @@ import { ReportView } from "@/components/cabinet/ReportView";
 import { ageYears, fmtDate, fmtMoney, parseIso } from "@/lib/demo/format";
 import type { WeekDay } from "@/lib/demo/types";
 import { useParent } from "./useParent";
+import { childConflicts } from "@/lib/demo/allergens";
+import { ConflictLine } from "@/components/cabinet/Allergy";
 
 const DAYS: WeekDay[] = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma"];
 
@@ -19,6 +21,8 @@ export default function ParentToday() {
   const photos = state.media.filter((m) => m.groupId === group.id && (m.childIds.length === 0 || m.childIds.includes(child.id))).slice(0, 4);
   const pay = state.payments.find((p) => p.childId === child.id && p.month === currentMonth);
   const unread = state.messages.filter((m) => m.childId === child.id && m.from !== "ota-ona" && !m.read);
+  const todayDay = DAYS[parseIso(workday).getDay() - 1] ?? "Dushanba";
+  const conflicts = childConflicts(child, state.menu[todayDay]);
   const kidStars = Object.values(state.kidStars?.[child.id] ?? {}).reduce((a, b) => a + b, 0);
   const news = state.announcements.filter((a) => a.audience === "hammaga" || a.audience === group.id).slice(0, 2);
 
@@ -49,6 +53,14 @@ export default function ParentToday() {
           <Link href="/bola" className="kid-hero__play">★ {kidStars} · Bolalar olamini ochish</Link>
         </div>
       </div>
+
+      {conflicts.length > 0 && (
+        <div className="allergy-panel cab-span-3" role="alert">
+          <p className="allergy-panel__title">⚠ Bugungi menyuda {child.firstName}ning allergiyasiga to‘g‘ri kelmaydigan taom bor</p>
+          <p><ConflictLine conflicts={conflicts} /></p>
+          <p className="cab-muted">Tarbiyachi bu haqda ogohlantirilgan. Savol bo‘lsa, “Tarbiyachi bilan aloqa” bo‘limida yozing.</p>
+        </div>
+      )}
 
       <Card
         className="cab-span-2"

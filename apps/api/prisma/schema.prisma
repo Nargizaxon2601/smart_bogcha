@@ -45,6 +45,7 @@ model User {
 
   staff     Staff?
   guardians Guardian[]
+  reviews   TeacherReview[]
 
   @@index([kindergartenId, role])
 }
@@ -72,6 +73,7 @@ model Staff {
   hiredAt        DateTime      @default(now())
 
   leadsGroups Group[] @relation("GroupTeacher")
+  reviews     TeacherReview[]
 }
 
 model Group {
@@ -110,6 +112,9 @@ model Child {
   enrolledAt     DateTime     @default(now()) @db.Date
   /// Bolaning rasmli paroli (3 ta rasm tartibi) — bcrypt xeshi
   kidPin         String?
+  /// Allergiyalar (kalitlar: "sut", "tuxum", "olma" …) va qo‘shimcha izoh
+  allergies      String[]     @default([])
+  allergyNote    String       @default("")
 
   guardians   Guardian[]
   attendance  Attendance[]
@@ -119,6 +124,7 @@ model Child {
   messages    Message[]
   mediaTags   MediaChild[]
   stars       KidStar[]
+  reviews     TeacherReview[]
 
   @@index([groupId])
 }
@@ -281,4 +287,22 @@ model KidStar {
   date    DateTime @db.Date
 
   @@unique([childId, section, date])
+}
+
+/// Ota-onaning tarbiyachiga bahosi (bitta ota-ona — bitta tarbiyachiga bitta baho, tahrirlanadi)
+model TeacherReview {
+  id        String   @id @default(cuid())
+  teacherId String
+  teacher   Staff    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  parentId  String
+  parent    User     @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  childId   String
+  child     Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  rating    Int // 1–5
+  comment   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([teacherId, parentId])
+  @@index([teacherId])
 }

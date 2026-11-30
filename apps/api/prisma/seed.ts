@@ -54,6 +54,15 @@ const GIRLS = ["Mohinur", "Sevinch", "Madina", "Zahro", "Oisha", "Shahzoda", "Mu
 const SURNAMES = ["Karimov", "Rahimov", "Tursunov", "Aliyev", "Yusupov", "Ergashev", "Qodirov", "Nazarov", "Sobirov", "Xolmatov", "Abdullayev", "Ismoilov", "Mirzayev", "Normatov", "Saidov"];
 const MOTHERS = ["Dilnoza", "Gulbahor", "Nodira", "Feruza", "Zarina", "Umida", "Shahnoza", "Mavluda", "Kamola", "Barno"];
 const FATHERS = ["Aziz", "Rustam", "Sherzod", "Olim", "Botir"];
+const ALLERGY_SETS = [["sut"], ["tuxum"], ["yongoq"], ["sitrus"], ["olma"], ["qulupnay", "shokolad"], ["baliq"], ["pomidor"]];
+const REVIEW_TEXTS = [
+  "Farzandim bog‘chaga xursand boradi, tarbiyachimizdan juda minnatdormiz!",
+  "Juda mehribon va e’tiborli. Har kuni hisobot yuborishi juda qulay.",
+  "Mashg‘ulotlar qiziqarli, bolam ko‘p narsa o‘rgandi.",
+  "Yaxshi, lekin rasmlarni ko‘proq yuborsangiz xursand bo‘lardik.",
+  "Bolalarga sabr bilan munosabatda bo‘ladi. Rahmat!",
+  "",
+];
 const LESSONS = ["Nutq o‘stirish", "Matematika", "Rasm chizish", "Musiqa", "Jismoniy tarbiya", "Atrof-olam", "Loydan yasash", "Ertak tinglash", "Ingliz tili"];
 
 const GROUPS = [
@@ -114,7 +123,7 @@ async function main() {
 
   // Bolalar va ota-onalar
   const now = new Date();
-  const children: { id: string; fee: number }[] = [];
+  const children: { id: string; fee: number; parentId: string; group: string }[] = [];
   let n = 0;
   for (const g of GROUPS) {
     for (let i = 0; i < g.count; i++) {
@@ -135,11 +144,12 @@ async function main() {
           birthDate: birth,
           gender: girl ? "QIZ" : "OGIL",
           monthlyFee: g.fee,
+          ...(r() < 0.13 ? { allergies: pick(ALLERGY_SETS), allergyNote: r() < 0.3 ? "Allergiya kuchli — shifokor tavsiyasi bor." : "" } : {}),
           enrolledAt: D(`${now.getFullYear() - (r() < 0.5 ? 1 : 0)}-09-01`),
           guardians: { create: { userId: parent.id, relation: mother ? "ona" : "ota" } },
         },
       });
-      children.push({ id: child.id, fee: g.fee });
+      children.push({ id: child.id, fee: g.fee, parentId: parent.id, group: g.key });
     }
   }
 
@@ -223,6 +233,19 @@ async function main() {
     ["12:00", "Tushlik"], ["12:45", "Kunduzgi uyqu"], ["15:00", "Poldnik"], ["15:30", "Erkin o‘yinlar, to‘garaklar"], ["17:00", "Uyga kuzatish"],
   ];
   await prisma.scheduleItem.createMany({ data: SCHEDULE.map(([time, activity]) => ({ kindergartenId: kg.id, time, activity })) });
+
+  // Tarbiyachilarga ota-onalar bahosi (har guruhdan bir nechta)
+  const leads = await prisma.group.findMany({ select: { id: true, teacherId: true } });
+  const keyOf = Object.fromEntries(Object.entries(groupId).map(([k, v]) => [v, k]));
+  for (const g of leads) {
+    if (!g.teacherId) continue;
+    const kids = children.filter((c) => c.group === keyOf[g.id]).slice(0, 3 + Math.floor(r() * 4));
+    for (const c of kids) {
+      await prisma.teacherReview.create({
+        data: { teacherId: g.teacherId, parentId: c.parentId, childId: c.id, rating: r() < 0.75 ? 5 : r() < 0.7 ? 4 : 3, comment: pick(REVIEW_TEXTS) },
+      });
+    }
+  }
 
   // Bir nechta xabar
   const lola = await prisma.child.findMany({ where: { groupId: groupId.g3 }, take: 2, orderBy: { firstName: "asc" } });

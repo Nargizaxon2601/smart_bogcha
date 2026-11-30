@@ -9,7 +9,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import type { Announcement, Assessment, Attendance, AttendanceStatus, Child, DailyReport, Group, MediaPost, Message, Payment, ScheduleItem, Sender, Staff, WeekDay, WeekMenu } from "./types";
+import type { Announcement, Assessment, Attendance, AttendanceStatus, Child, DailyReport, Group, MediaPost, Message, Payment, Review, ScheduleItem, Sender, Staff, WeekDay, WeekMenu } from "./types";
 import { buildSeed } from "./seed";
 import { addDays, lastWorkdays, monthKey, todayIso, uid } from "./format";
 import { api, clearSession, dataUrlToBlob, getSession, HOME_OF, mediaUrl, type ApiRole, type Session } from "../api";
@@ -29,6 +29,8 @@ export type DemoState = {
   assessments: Assessment[];
   media: MediaPost[];
   messages: Message[];
+  /** Ota-onalarning tarbiyachilarga bahosi */
+  reviews: Review[];
   /** Bola bo‘limida yig‘ilgan yulduzchalar: bola → bo‘lim → soni */
   kidStars: Record<string, Record<string, number>>;
   /** Kunlar bo‘yicha yulduzchalar: bola → YYYY-MM-DD → soni */
@@ -56,6 +58,8 @@ type Actions = {
   markRead: (childId: string, reader: Sender) => void;
   saveAssessment: (a: Assessment) => void;
   addStar: (childId: string, section: string, n?: number) => void;
+  setAllergies: (childId: string, allergies: string[], note: string) => void;
+  saveReview: (r: { teacherId: string; childId: string; rating: number; comment: string }) => void;
   reset: () => void;
   reload: () => void;
   logout: () => void;
@@ -81,7 +85,7 @@ async function loadFromApi(role: ApiRole): Promise<DemoState> {
     }
     const emptyDay = { nonushta: "", tushlik: "", poldnik: "" };
     return {
-      groups, children, staff: [], attendance: [], reports: [], assessments: [], announcements: [], schedule: [], messages: [], media: [], payments: [],
+      groups, children, staff: [], attendance: [], reviews: [], reports: [], assessments: [], announcements: [], schedule: [], messages: [], media: [], payments: [],
       menu: { Dushanba: emptyDay, Seshanba: emptyDay, Chorshanba: emptyDay, Payshanba: emptyDay, Juma: emptyDay },
       kidStars, kidDaily,
     };
@@ -101,6 +105,7 @@ async function loadFromApi(role: ApiRole): Promise<DemoState> {
     api<MediaPost[]>("/media"),
     role === "TEACHER" ? Promise.resolve([] as Payment[]) : api<Payment[]>("/payments"),
   ]);
+  const reviews = await api<Review[]>("/reviews");
 
   const kidStars: DemoState["kidStars"] = {};
   const kidDaily: DemoState["kidDaily"] = {};
@@ -133,6 +138,7 @@ async function loadFromApi(role: ApiRole): Promise<DemoState> {
     messages,
     media: media.map((m) => ({ ...m, images: m.images.map(mediaUrl) })),
     payments,
+    reviews,
     kidStars,
     kidDaily,
   };
@@ -175,7 +181,7 @@ export function DemoProvider({ children, role }: { children: ReactNode; role: Ap
         const raw = localStorage.getItem(KEY);
         if (raw) loaded = JSON.parse(raw) as DemoState;
       } catch {}
-      const seed = { ...buildSeed(), kidStars: {} as DemoState["kidStars"], kidDaily: {} as DemoState["kidDaily"] };
+      const seed: DemoState = { ...buildSeed(), kidStars: {}, kidDaily: {} };
       setState(loaded ? { ...seed, ...loaded } : seed);
       return;
     }
@@ -340,6 +346,21 @@ export function DemoProvider({ children, role }: { children: ReactNode; role: Ap
             };
           },
           () => api(`/kid/${childId}/stars`, { body: { section } }),
+        ),
+      setAllergies: (childId, allergies, note) =>
+        sync(
+          (s) => ({ ...s, children: s.children.map((c) => (c.id === childId ? { ...c, allergies, allergyNote: note } : c)) }),
+          () => api(`/children/${childId}/allergies`, { method: "PATCH", body: { allergies, allergyNote: note } }),
+        ),
+      saveReview: (r) =>
+        sync(
+          (s) => {
+            const now = new Date().toISOString();
+            const prev = s.reviews.find((x) => x.teacherId === r.teacherId && x.mine);
+            const rest = s.reviews.filter((x) => x !== prev);
+            return { ...s, reviews: [{ id: prev?.id ?? uid("r"), ...r, createdAt: prev?.createdAt ?? now, updatedAt: now, mine: true }, ...rest] };
+          },
+          () => api("/reviews", { method: "PUT", body: r }),
         ),
       reset: () => {
         if (modeRef.current === "demo") setState({ ...buildSeed(), kidStars: {}, kidDaily: {} });

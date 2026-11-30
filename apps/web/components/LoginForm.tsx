@@ -8,6 +8,22 @@ import { api, setSession, HOME_OF, type ApiRole, type SessionUser } from "@/lib/
 const ROLE_IDS: RoleId[] = ["direktor", "tarbiyachi", "otaona", "bola"];
 const API_ROLE: Record<RoleId, ApiRole> = { direktor: "DIRECTOR", tarbiyachi: "TEACHER", otaona: "PARENT", bola: "PARENT" };
 
+/* Sinov bosqichi uchun namuna akkauntlar (serverdagi seed bilan bir xil). Ishga tushirishdan oldin olib tashlanadi. */
+const TEST_PASSWORD = "parol123";
+const TEST_ACCOUNTS: { role: RoleId; name: string; phone: string }[] = [
+  { role: "direktor", name: "Direktor", phone: "+998 90 000 00 01" },
+  { role: "tarbiyachi", name: "Gulnora Ahmedova — Quyoshcha", phone: "+998 90 111 22 01" },
+  { role: "tarbiyachi", name: "Dilfuza Karimova — Kapalak", phone: "+998 90 111 22 02" },
+  { role: "tarbiyachi", name: "Mohira Tojiyeva — Lola", phone: "+998 90 111 22 03" },
+  { role: "tarbiyachi", name: "Nargiza Saidova — Bulbul", phone: "+998 90 111 22 04" },
+  { role: "tarbiyachi", name: "Sayyora Rahimova — Yulduzcha", phone: "+998 90 111 22 05" },
+  { role: "otaona", name: "Ota-ona — Quyoshcha guruhi", phone: "+998 93 100 79 19" },
+  { role: "otaona", name: "Ota-ona — Kapalak guruhi", phone: "+998 93 110 29 47" },
+  { role: "otaona", name: "Ota-ona — Lola guruhi", phone: "+998 93 122 96 51" },
+  { role: "otaona", name: "Ota-ona — Bulbul guruhi", phone: "+998 93 137 21 93" },
+  { role: "otaona", name: "Ota-ona — Yulduzcha guruhi", phone: "+998 93 150 68 16" },
+];
+
 export function LoginForm({ initialRole = "otaona" }: { initialRole?: RoleId }) {
   const { t } = useLang();
   const router = useRouter();
@@ -76,6 +92,21 @@ export function LoginForm({ initialRole = "otaona" }: { initialRole?: RoleId }) 
       <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy}>
         {busy ? "Tekshirilmoqda…" : t.modal.submit}
       </button>
+
+      <details className="login__tests">
+        <summary>Sinov akkauntlari (parol: {TEST_PASSWORD})</summary>
+        <ul>
+          {TEST_ACCOUNTS.filter((a) => role === "bola" ? a.role === "otaona" : a.role === role).map((a) => (
+            <li key={a.phone}>
+              <button type="button" onClick={() => { setPhone(a.phone); setPassword(TEST_PASSWORD); setError(""); }}>
+                <b>{a.name}</b>
+                <span>{a.phone}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <small>Akkauntni bosing — telefon va parol avtomatik yoziladi. Yuqorida rolni almashtirsangiz, ro‘yxat ham o‘zgaradi.</small>
+      </details>
 
       <button type="button" className={`login__demo ${offline ? "login__demo--hi" : ""}`} onClick={demo}>
         Serversiz ko‘rish — namuna rejimi

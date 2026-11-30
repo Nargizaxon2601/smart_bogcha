@@ -18,6 +18,7 @@ export function ParentShell({ children }: { children: ReactNode }) {
     { href: "/otaona/tolovlar", label: "To‘lovlar", icon: "payments", badge: debt },
     { href: "/otaona/xabarlar", label: "Tarbiyachi bilan aloqa", icon: "chat", badge: unread },
     { href: "/otaona/elonlar", label: "E’lonlar", icon: "announce" },
+    { href: "/otaona/baholash", label: "Tarbiyachini baholash", icon: "star" },
     { href: "/otaona/profil", label: "Farzandim", icon: "children" },
   ];
 

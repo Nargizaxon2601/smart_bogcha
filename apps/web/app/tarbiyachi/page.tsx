@@ -7,6 +7,9 @@ import { Icon } from "@/components/cabinet/icons";
 import { fmtDate, parseIso } from "@/lib/demo/format";
 import type { WeekDay } from "@/lib/demo/types";
 import { useTeacher } from "./useTeacher";
+import { dayConflicts, hasAllergy } from "@/lib/demo/allergens";
+import { AllergyBadges, ConflictLine, Stars } from "@/components/cabinet/Allergy";
+import { ratingSummary } from "@/components/cabinet/Ratings";
 
 const DAYS: WeekDay[] = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma"];
 
@@ -28,6 +31,9 @@ export default function TeacherHome() {
 
   const dayName = DAYS[parseIso(workday).getDay() - 1] ?? "Dushanba";
   const menu = state.menu[dayName];
+  const conflicts = dayConflicts(kids, state.menu, dayName);
+  const allergic = kids.filter(hasAllergy);
+  const rating = ratingSummary(state.reviews.filter((r) => r.teacherId === teacher.id));
   const nowM = nowMinutes();
   const currentIdx = state.schedule.reduce((acc, s, i) => (toMin(s.time) <= nowM ? i : acc), -1);
 
@@ -47,6 +53,17 @@ export default function TeacherHome() {
           <Link href="/tarbiyachi/hisobot" className="btn btn--primary"><Icon name="edit" size={20} /> Hisobot yozish</Link>
         </div>
       </div>
+
+      {conflicts.length > 0 && (
+        <div className="allergy-panel cab-span-3" role="alert">
+          <p className="allergy-panel__title">⚠ Bugungi menyuda allergiyasi bor bolalar uchun xavfli taomlar ({conflicts.length})</p>
+          <ul>
+            {conflicts.map(({ child, conflicts: c }) => (
+              <li key={child.id}><b>{child.firstName} {child.lastName}</b> <ConflictLine conflicts={c} /></li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="cab-stats">
         <Stat label="Bugun guruhda" value={`${present.length} / ${kids.length}`} sub={unmarked.length ? `${unmarked.length} ta belgilanmagan` : "Davomat to‘liq"} icon="children" color="#1FB97A" />
@@ -90,6 +107,29 @@ export default function TeacherHome() {
             );
           })}
           {present.length === 0 && <p className="cab-empty">Avval davomatni belgilang.</p>}
+        </div>
+      </Card>
+
+      <Card title={`Allergiyasi bor bolalar (${allergic.length})`} action={<Link href="/tarbiyachi/guruhim" className="cab-link">Guruh</Link>}>
+        <ul className="cab-list">
+          {allergic.map((k) => (
+            <li key={k.id} className="cab-list__row cab-list__row--top">
+              <span className="cab-list__main">
+                <b>{k.firstName} {k.lastName}</b>
+                <AllergyBadges child={k} />
+                {k.allergyNote && <small>{k.allergyNote}</small>}
+              </span>
+            </li>
+          ))}
+          {allergic.length === 0 && <li className="cab-empty">Guruhda allergiyasi bor bola yo‘q.</li>}
+        </ul>
+      </Card>
+
+      <Card title="Ota-onalar bahosi" action={<Link href="/tarbiyachi/reyting" className="cab-link">Sharhlar</Link>}>
+        <div className="rating-inline rating-inline--big">
+          <b>{rating.n ? rating.avg.toFixed(1) : "—"}</b>
+          <Stars value={rating.avg} size={22} />
+          <small>{rating.n} ta baho</small>
         </div>
       </Card>
 

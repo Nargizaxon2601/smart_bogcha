@@ -1,8 +1,9 @@
 /*
  * Bog‘cha tuzilmasi: guruhlar, xodimlar, bolalar (ota-ona akkaunti bilan).
  */
-import { Body, Controller, Delete, Get, Injectable, Module, Param, Patch, Post, Query, BadRequestException } from "@nestjs/common";
-import { IsIn, IsInt, IsOptional, IsString, Matches, Max, Min, MinLength } from "class-validator";
+import { Body, Controller, Delete, Get, Injectable, Module, Param, Patch, Post, Put, Query, BadRequestException } from "@nestjs/common";
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
+import { ALLERGEN_KEYS } from "../common/allergens";
 import { Prisma, StaffPosition } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { Access, toDate } from "../common/access";
@@ -45,6 +46,18 @@ class ChildDto {
   @IsString() parentPhone: string;
   /** Yangi ota-ona akkaunti uchun boshlang‘ich parol (ota-ona keyin o‘zgartiradi) */
   @IsOptional() @IsString() @MinLength(6) parentPassword?: string;
+  @IsOptional() @IsArray() @IsIn(ALLERGEN_KEYS, { each: true }) allergies?: string[];
+  @IsOptional() @IsString() @MaxLength(300) allergyNote?: string;
+}
+class AllergyDto {
+  @IsArray() @ArrayMaxSize(20) @IsIn(ALLERGEN_KEYS, { each: true }) allergies: string[];
+  @IsString() @MaxLength(300) allergyNote: string;
+}
+class ReviewDto {
+  @IsString() teacherId: string;
+  @IsString() childId: string;
+  @IsInt() @Min(1) @Max(5) rating: number;
+  @IsString() @MaxLength(1000) comment: string;
 }
 
 /* ================= Xizmat ================= */
@@ -106,6 +119,8 @@ export class SchoolService {
         parentPhone: parent ? `+${parent.phone}` : "",
         enrolledAt: day(c.enrolledAt),
         monthlyFee: c.monthlyFee,
+        allergies: c.allergies,
+        allergyNote: c.allergyNote,
       };
     });
   }
@@ -130,6 +145,8 @@ export class SchoolService {
           birthDate: toDate(d.birthDate),
           gender: GENDER_IN[d.gender],
           monthlyFee: d.monthlyFee,
+          allergies: d.allergies ?? [],
+          allergyNote: d.allergyNote ?? "",
           guardians: { create: { userId: parent.id } },
         },
       });
@@ -138,6 +155,59 @@ export class SchoolService {
       await tx.payment.create({ data: { childId: child.id, month, amount: d.monthlyFee } });
       return { id: child.id };
     });
+  }
+
+  /** Allergiyalarni direktor, tarbiyachi va ota-ona (o‘z farzandi) o‘zgartira oladi */
+  async setAllergies(u: AuthUser, id: string, d: AllergyDto) {
+    await this.access.assertChild(u, id);
+    await this.prisma.child.update({ where: { id }, data: { allergies: [...new Set(d.allergies)], allergyNote: d.allergyNote.trim() } });
+    return { ok: true };
+  }
+
+  /* ---------- Tarbiyachi baholari ---------- */
+  /**
+   * Direktor — barcha baholar (ota-ona ismi bilan);
+   * tarbiyachi — o‘ziga qoldirilganlar (ismsiz);
+   * ota-ona — o‘zi qoldirganlar.
+   */
+  async reviews(u: AuthUser) {
+    const where: Prisma.TeacherReviewWhereInput =
+      u.role === "DIRECTOR"
+        ? { teacher: { kindergartenId: u.kg } }
+        : u.role === "TEACHER"
+          ? { teacher: { userId: u.sub } }
+          : { parentId: u.sub };
+    const rows = await this.prisma.teacherReview.findMany({
+      where,
+      include: { parent: { select: { fullName: true } }, child: { select: { firstName: true, lastName: true } } },
+      orderBy: { updatedAt: "desc" },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      teacherId: r.teacherId,
+      childId: u.role === "TEACHER" ? "" : r.childId,
+      rating: r.rating,
+      comment: r.comment,
+      createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
+      ...(u.role === "DIRECTOR" ? { parentName: r.parent.fullName, childName: `${r.child.firstName} ${r.child.lastName}` } : {}),
+      ...(u.role === "PARENT" ? { mine: true } : {}),
+    }));
+  }
+
+  /** Ota-ona faqat o‘z farzandi guruhida ishlaydigan xodimni baholay oladi */
+  async saveReview(u: AuthUser, d: ReviewDto) {
+    const child = await this.access.assertChild(u, d.childId);
+    const staff = await this.prisma.staff.findFirst({
+      where: { id: d.teacherId, kindergartenId: u.kg, OR: [{ groupId: child.groupId }, { leadsGroups: { some: { id: child.groupId } } }] },
+    });
+    if (!staff) throw new BadRequestException("Bu xodim farzandingiz guruhida ishlamaydi");
+    await this.prisma.teacherReview.upsert({
+      where: { teacherId_parentId: { teacherId: d.teacherId, parentId: u.sub } },
+      create: { teacherId: d.teacherId, parentId: u.sub, childId: d.childId, rating: d.rating, comment: d.comment.trim() },
+      update: { rating: d.rating, comment: d.comment.trim(), childId: d.childId },
+    });
+    return { ok: true };
   }
 
   async removeChild(u: AuthUser, id: string) {
@@ -161,6 +231,9 @@ export class SchoolController {
 
   @KidAllowed() @Get("children") children(@CurrentUser() u: AuthUser, @Query("groupId") groupId?: string) { return this.s.children(u, groupId); }
   @Roles("DIRECTOR") @Post("children") createChild(@CurrentUser() u: AuthUser, @Body() d: ChildDto) { return this.s.createChild(u, d); }
+  @Roles("DIRECTOR", "TEACHER", "PARENT") @Patch("children/:id/allergies") setAllergies(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: AllergyDto) { return this.s.setAllergies(u, id, d); }
+  @Roles("DIRECTOR", "TEACHER", "PARENT") @Get("reviews") reviews(@CurrentUser() u: AuthUser) { return this.s.reviews(u); }
+  @Roles("PARENT") @Put("reviews") saveReview(@CurrentUser() u: AuthUser, @Body() d: ReviewDto) { return this.s.saveReview(u, d); }
   @Roles("DIRECTOR") @Delete("children/:id") removeChild(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.s.removeChild(u, id); }
 }
 

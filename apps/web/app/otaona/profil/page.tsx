@@ -6,11 +6,12 @@ import { ageYears, fmtDate, fmtMoney, parseIso } from "@/lib/demo/format";
 import type { WeekDay } from "@/lib/demo/types";
 import { useParent } from "../useParent";
 import { KidAccess } from "@/components/cabinet/KidAccess";
+import { AllergyEditor } from "@/components/cabinet/Allergy";
 
 const DAYS: WeekDay[] = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma"];
 
 export default function ChildProfile() {
-  const { state, workday, child, childName, group, teacher, mode } = useParent();
+  const { state, workday, child, childName, group, teacher, mode, setAllergies } = useParent();
   const helpers = state.staff.filter((s) => s.groupId === group.id && s.id !== teacher?.id);
   const nurse = state.staff.find((s) => s.position === "hamshira");
   const birth = parseIso(child.birthDate);
@@ -33,6 +34,13 @@ export default function ChildProfile() {
             <div><dt>Oylik to‘lov</dt><dd>{fmtMoney(child.monthlyFee)}</dd></div>
           </dl>
         </div>
+      </Card>
+
+      <Card title="Allergiyalar" className="cab-span-3">
+        <p className="cab-muted cab-mb">
+          Belgilangan allergiyalar tarbiyachiga ko‘rinadi va tizim bog‘cha menyusini avtomatik tekshiradi: xavfli taom bo‘lsa, tarbiyachi va sizga ogohlantirish chiqadi.
+        </p>
+        <AllergyEditor key={child.id} initial={child.allergies ?? []} initialNote={child.allergyNote ?? ""} onSave={(keys, note) => setAllergies(child.id, keys, note)} />
       </Card>
 
       <KidAccess child={child} allChildIds={state.children.map((c) => c.id)} demo={mode === "demo"} />

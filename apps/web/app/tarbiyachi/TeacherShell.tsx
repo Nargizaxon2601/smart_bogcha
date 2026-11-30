@@ -21,6 +21,7 @@ export function TeacherShell({ children }: { children: ReactNode }) {
     { href: "/tarbiyachi/xabarlar", label: "Xabarlar", icon: "chat", badge: unread },
     { href: "/tarbiyachi/rivojlanish", label: "Rivojlanish", icon: "stats" },
     { href: "/tarbiyachi/guruhim", label: `${group.name} guruhi`, icon: "children" },
+    { href: "/tarbiyachi/reyting", label: "Mening reytingim", icon: "star" },
   ];
 
   return (

@@ -10,6 +10,10 @@ import { LESSONS, MEAL_LABELS, MEAL_ORDER, MOOD_LABELS, MOOD_ORDER, RATING_LABEL
 import { fmtDate } from "@/lib/demo/format";
 import type { Child, DailyReport, LessonRating, MealAmount, Mood } from "@/lib/demo/types";
 import { useTeacher } from "../useTeacher";
+import { childConflicts, hasAllergy } from "@/lib/demo/allergens";
+import { AllergyBadges, ConflictLine } from "@/components/cabinet/Allergy";
+import { parseIso } from "@/lib/demo/format";
+import type { WeekDay } from "@/lib/demo/types";
 
 type Draft = Omit<DailyReport, "updatedAt">;
 const MEALS: { key: keyof DailyReport["meals"]; label: string }[] = [
@@ -80,6 +84,7 @@ function ReportsPage() {
           child={child}
           date={workday}
           initial={state.reports.find((r) => r.childId === child.id && r.date === workday)}
+          menu={state.menu[(["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma"] as WeekDay[])[parseIso(workday).getDay() - 1] ?? "Dushanba"]}
           onSave={(d) => {
             saveReport(d);
             onSaved();
@@ -90,7 +95,8 @@ function ReportsPage() {
   );
 }
 
-function ReportForm({ child, date, initial, onSave }: { child: Child; date: string; initial?: DailyReport; onSave: (d: Draft) => void }) {
+function ReportForm({ child, date, initial, onSave, menu }: { child: Child; date: string; initial?: DailyReport; onSave: (d: Draft) => void; menu?: { nonushta: string; tushlik: string; poldnik: string } }) {
+  const conflicts = childConflicts(child, menu);
   const [d, setD] = useState<Draft>(
     initial ?? {
       childId: child.id,
@@ -125,6 +131,13 @@ function ReportForm({ child, date, initial, onSave }: { child: Child; date: stri
           setSaved(true);
         }}
       >
+        {hasAllergy(child) && (
+          <div className={`allergy-panel ${conflicts.length ? "" : "allergy-panel--soft"}`} role={conflicts.length ? "alert" : undefined}>
+            <p className="allergy-panel__title">⚠ Allergiya: <AllergyBadges child={child} /></p>
+            {child.allergyNote && <p>{child.allergyNote}</p>}
+            {conflicts.length > 0 && <p><b>Bugungi menyuda:</b> <ConflictLine conflicts={conflicts} /></p>}
+          </div>
+        )}
         <fieldset className="cab-report__block">
           <legend>Ovqatlanish</legend>
           {MEALS.map((m) => (

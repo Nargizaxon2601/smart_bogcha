@@ -5,6 +5,7 @@ import { useDemo, attendanceOn, groupName } from "@/lib/demo/store";
 import { Card, Stat, Donut, LineChart, Progress, Avatar, Badge } from "@/components/cabinet/ui";
 import { fmtDate, fmtMoney, lastWorkdays, weekdayShort, parseIso } from "@/lib/demo/format";
 import type { WeekDay } from "@/lib/demo/types";
+import { dayConflicts } from "@/lib/demo/allergens";
 
 const DAYS: WeekDay[] = ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma"];
 
@@ -31,6 +32,7 @@ export default function DirectorDashboard() {
 
   const dayName = DAYS[parseIso(workday).getDay() - 1] ?? "Dushanba";
   const menu = state.menu[dayName];
+  const todayConflicts = dayConflicts(state.children, state.menu, dayName);
 
   return (
     <div className="cab-grid">
@@ -119,6 +121,11 @@ export default function DirectorDashboard() {
           <div><dt>Tushlik</dt><dd>{menu.tushlik}</dd></div>
           <div><dt>Poldnik</dt><dd>{menu.poldnik}</dd></div>
         </dl>
+        {todayConflicts.length > 0 && (
+          <Link href="/direktor/menyu" className="allergy-alert cab-mt">
+            ⚠ Bugungi menyu {todayConflicts.length} ta bolaning allergiyasiga to‘g‘ri kelmaydi — batafsil
+          </Link>
+        )}
       </Card>
 
       <Card title="Kun tartibi" className="cab-span-2">
