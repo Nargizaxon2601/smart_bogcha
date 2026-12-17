@@ -211,7 +211,9 @@ export function DemoProvider({ children, role }: { children: ReactNode; role: Ap
       update(local);
       if (modeRef.current !== "api") return;
       remote()
-        .then(() => reloadAfter && reload())
+        .then(() => {
+          if (reloadAfter) void reload();
+        })
         .catch((e: Error) => {
           setError(e.message);
           void reload();
