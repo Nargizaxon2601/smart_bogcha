@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-17T08:03:53.565Z",
+  "at": "2026-12-17T08:06:28.258Z",
   "api": "http://localhost:4000/api",
   "passed": 28,
   "total": 28,
@@ -10,7 +10,7 @@
       "name": "Server ishlayapti (/health)",
       "ok": true,
       "detail": "GET /health → 200",
-      "ms": 44
+      "ms": 28
     },
     {
       "id": "T02",
@@ -18,7 +18,7 @@
       "name": "Noto‘g‘ri parol rad etiladi",
       "ok": true,
       "detail": "POST /auth/login → 401",
-      "ms": 93
+      "ms": 62
     },
     {
       "id": "T03",
@@ -26,7 +26,7 @@
       "name": "Yo‘q telefon raqam rad etiladi",
       "ok": true,
       "detail": "POST /auth/login → 401",
-      "ms": 5
+      "ms": 9
     },
     {
       "id": "T04",
@@ -34,7 +34,7 @@
       "name": "Noto‘g‘ri formatdagi so‘rov (qisqa parol) rad etiladi",
       "ok": true,
       "detail": "POST /auth/login → 400",
-      "ms": 3
+      "ms": 4
     },
     {
       "id": "T05",
@@ -42,7 +42,7 @@
       "name": "director sinov akkaunti bilan kirish",
       "ok": true,
       "detail": "token olindi",
-      "ms": 86
+      "ms": 59
     },
     {
       "id": "T06",
@@ -50,7 +50,7 @@
       "name": "teacher sinov akkaunti bilan kirish",
       "ok": true,
       "detail": "token olindi",
-      "ms": 84
+      "ms": 57
     },
     {
       "id": "T07",
@@ -58,7 +58,7 @@
       "name": "parent sinov akkaunti bilan kirish",
       "ok": true,
       "detail": "token olindi",
-      "ms": 84
+      "ms": 56
     },
     {
       "id": "T08",
@@ -66,7 +66,7 @@
       "name": "Tokensiz so‘rov rad etiladi",
       "ok": true,
       "detail": "GET /children → 401",
-      "ms": 2
+      "ms": 1
     },
     {
       "id": "T09",
@@ -74,7 +74,7 @@
       "name": "Soxta token rad etiladi",
       "ok": true,
       "detail": "GET /children → 401",
-      "ms": 11
+      "ms": 2
     },
     {
       "id": "T10",
@@ -82,7 +82,7 @@
       "name": "Direktor bog‘chadagi barcha bolalarni ko‘radi",
       "ok": true,
       "detail": "82 ta bola",
-      "ms": 8
+      "ms": 4
     },
     {
       "id": "T11",
@@ -90,7 +90,7 @@
       "name": "Tarbiyachi faqat o‘z guruhi bolalarini ko‘radi",
       "ok": true,
       "detail": "12 ta bola, 1 ta guruh (jami 82)",
-      "ms": 4
+      "ms": 3
     },
     {
       "id": "T12",
@@ -98,7 +98,7 @@
       "name": "Ota-ona faqat o‘z farzandini ko‘radi",
       "ok": true,
       "detail": "1 ta farzand",
-      "ms": 3
+      "ms": 2
     },
     {
       "id": "T13",
@@ -106,7 +106,7 @@
       "name": "Ota-ona begona bolaning hisobotini ocholmaydi",
       "ok": true,
       "detail": "GET /reports (begona bola) → 403",
-      "ms": 2
+      "ms": 1
     },
     {
       "id": "T14",
@@ -114,7 +114,7 @@
       "name": "Ota-ona begona bolaning allergiyasini o‘zgartira olmaydi",
       "ok": true,
       "detail": "PATCH allergies → 403",
-      "ms": 4
+      "ms": 2
     },
     {
       "id": "T15",
@@ -122,7 +122,7 @@
       "name": "Ota-ona guruh yarata olmaydi",
       "ok": true,
       "detail": "POST /groups → 403",
-      "ms": 1
+      "ms": 2
     },
     {
       "id": "T16",
@@ -130,7 +130,7 @@
       "name": "Tarbiyachi to‘lovlarni ko‘rmaydi",
       "ok": true,
       "detail": "GET /payments → 403",
-      "ms": 1
+      "ms": 0
     },
     {
       "id": "T17",
@@ -138,7 +138,7 @@
       "name": "Tarbiyachi e’lon qo‘sha olmaydi (faqat direktor)",
       "ok": true,
       "detail": "POST /announcements → 403",
-      "ms": 2
+      "ms": 1
     },
     {
       "id": "T18",
@@ -146,7 +146,7 @@
       "name": "Direktor to‘lovlar ro‘yxatini oladi",
       "ok": true,
       "detail": "GET /payments → 200",
-      "ms": 6
+      "ms": 4
     },
     {
       "id": "T19",
@@ -154,7 +154,7 @@
       "name": "Ota-ona menyu va e’lonlarni oladi",
       "ok": true,
       "detail": "GET /menu, /announcements → 200/200",
-      "ms": 6
+      "ms": 4
     },
     {
       "id": "T20",
@@ -162,7 +162,7 @@
       "name": "Ota-ona farzandiga rasmli parol o‘rnatadi",
       "ok": true,
       "detail": "PUT /auth/kid-pin → 200",
-      "ms": 83
+      "ms": 55
     },
     {
       "id": "T21",
@@ -170,7 +170,7 @@
       "name": "Ota-ona begona bolaga parol o‘rnata olmaydi",
       "ok": true,
       "detail": "PUT /auth/kid-pin (begona) → 403",
-      "ms": 2
+      "ms": 1
     },
     {
       "id": "T22",
@@ -178,7 +178,7 @@
       "name": "Qurilmaga ruxsat (device token) beriladi",
       "ok": true,
       "detail": "POST /auth/kid-device → 201",
-      "ms": 3
+      "ms": 2
     },
     {
       "id": "T23",
@@ -194,7 +194,7 @@
       "name": "To‘g‘ri rasmli parol bilan bola kiradi",
       "ok": true,
       "detail": "POST /auth/kid-login → 201",
-      "ms": 83
+      "ms": 55
     },
     {
       "id": "T25",
@@ -210,7 +210,7 @@
       "name": "Bola yulduzchasi saqlanadi",
       "ok": true,
       "detail": "POST /kid/:id/stars → 201",
-      "ms": 4
+      "ms": 3
     },
     {
       "id": "T27",
@@ -218,7 +218,7 @@
       "name": "5 ta xato urinishdan keyin 10 daqiqaga bloklanadi",
       "ok": true,
       "detail": "5×401, keyin 429; to‘g‘ri PIN ham → 429",
-      "ms": 411
+      "ms": 277
     },
     {
       "id": "T28",
