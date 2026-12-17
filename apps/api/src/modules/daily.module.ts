@@ -102,7 +102,10 @@ export class DailyService {
   /* ---------- Kunlik hisobot ---------- */
   async reports(u: AuthUser, q: { childId?: string; date?: string; from?: string; groupId?: string }) {
     const where: Prisma.DailyReportWhereInput = { child: { ...this.access.childWhere(u), ...(q.groupId ? { groupId: q.groupId } : {}) } };
-    if (q.childId) where.childId = q.childId;
+    if (q.childId) {
+      await this.access.assertChild(u, q.childId); // begona bola → 403 (avval bo‘sh ro‘yxat qaytardi)
+      where.childId = q.childId;
+    }
     if (q.date) where.date = toDate(q.date);
     else if (q.from) where.date = { gte: toDate(q.from) };
     const rows = await this.prisma.dailyReport.findMany({ where, orderBy: { date: "desc" }, take: 500 });
