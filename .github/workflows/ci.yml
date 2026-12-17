@@ -1,0 +1,77 @@
+name: Sifat tekshiruvi (CI)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tekshiruv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bogcha
+          POSTGRES_PASSWORD: bogcha
+          POSTGRES_DB: smart_bogcha
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bogcha"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://bogcha:bogcha@localhost:5432/smart_bogcha
+      JWT_SECRET: ci-uchun-uzun-maxfiy-kalit-1234567890
+      SEED_PASSWORD: parol123
+      PORT: "4000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 1. Paketlarni o‘rnatish
+        run: npm install --no-audit --no-fund
+
+      - name: 2. Prisma sxemasini tekshirish
+        run: npx prisma validate --schema apps/api/prisma/schema.prisma
+
+      - name: 3. API — TypeScript tip tekshiruvi
+        run: npx tsc -p apps/api/tsconfig.json --noEmit
+
+      - name: 4. API — build
+        run: npm run build -w @smart-bogcha/api
+
+      - name: 5. Sayt — TypeScript tip tekshiruvi
+        run: npx tsc -p apps/web/tsconfig.json --noEmit
+
+      - name: 6. Sayt — build (Render bilan bir xil, statik eksport)
+        run: npm run build -w @smart-bogcha/web
+        env:
+          STATIC_EXPORT: "1"
+
+      - name: 7. Bazani tayyorlash va namuna ma’lumotlar
+        working-directory: apps/api
+        run: |
+          npx prisma db push --skip-generate
+          npx ts-node --transpile-only prisma/seed.ts
+
+      - name: 8. API’ni ishga tushirish
+        run: |
+          node apps/api/dist/main.js > api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:4000/api/health && break; sleep 1; done
+          curl -sf http://localhost:4000/api/health
+
+      - name: 9. API va xavfsizlik testlari (28 ta)
+        run: node scripts/smoke-test.mjs
+
+      - name: Natijalarni saqlash
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-natijalari
+          path: |
+            test-results.json
+            api.log
