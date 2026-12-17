@@ -1,0 +1,232 @@
+{
+  "at": "2026-12-17T08:01:03.501Z",
+  "api": "http://localhost:4000/api",
+  "passed": 27,
+  "total": 28,
+  "results": [
+    {
+      "id": "T01",
+      "area": "Ishlash",
+      "name": "Server ishlayapti (/health)",
+      "ok": true,
+      "detail": "GET /health → 200",
+      "ms": 45
+    },
+    {
+      "id": "T02",
+      "area": "Kirish",
+      "name": "Noto‘g‘ri parol rad etiladi",
+      "ok": true,
+      "detail": "POST /auth/login → 401",
+      "ms": 96
+    },
+    {
+      "id": "T03",
+      "area": "Kirish",
+      "name": "Yo‘q telefon raqam rad etiladi",
+      "ok": true,
+      "detail": "POST /auth/login → 401",
+      "ms": 5
+    },
+    {
+      "id": "T04",
+      "area": "Kirish",
+      "name": "Noto‘g‘ri formatdagi so‘rov (qisqa parol) rad etiladi",
+      "ok": true,
+      "detail": "POST /auth/login → 400",
+      "ms": 4
+    },
+    {
+      "id": "T05",
+      "area": "Kirish",
+      "name": "director sinov akkaunti bilan kirish",
+      "ok": true,
+      "detail": "token olindi",
+      "ms": 86
+    },
+    {
+      "id": "T06",
+      "area": "Kirish",
+      "name": "teacher sinov akkaunti bilan kirish",
+      "ok": true,
+      "detail": "token olindi",
+      "ms": 84
+    },
+    {
+      "id": "T07",
+      "area": "Kirish",
+      "name": "parent sinov akkaunti bilan kirish",
+      "ok": true,
+      "detail": "token olindi",
+      "ms": 84
+    },
+    {
+      "id": "T08",
+      "area": "Ruxsat",
+      "name": "Tokensiz so‘rov rad etiladi",
+      "ok": true,
+      "detail": "GET /children → 401",
+      "ms": 3
+    },
+    {
+      "id": "T09",
+      "area": "Ruxsat",
+      "name": "Soxta token rad etiladi",
+      "ok": true,
+      "detail": "GET /children → 401",
+      "ms": 3
+    },
+    {
+      "id": "T10",
+      "area": "Ma’lumot ajratish",
+      "name": "Direktor bog‘chadagi barcha bolalarni ko‘radi",
+      "ok": true,
+      "detail": "82 ta bola",
+      "ms": 8
+    },
+    {
+      "id": "T11",
+      "area": "Ma’lumot ajratish",
+      "name": "Tarbiyachi faqat o‘z guruhi bolalarini ko‘radi",
+      "ok": true,
+      "detail": "12 ta bola, 1 ta guruh (jami 82)",
+      "ms": 4
+    },
+    {
+      "id": "T12",
+      "area": "Ma’lumot ajratish",
+      "name": "Ota-ona faqat o‘z farzandini ko‘radi",
+      "ok": true,
+      "detail": "1 ta farzand",
+      "ms": 4
+    },
+    {
+      "id": "T13",
+      "area": "Ma’lumot ajratish",
+      "name": "Ota-ona begona bolaning hisobotini ocholmaydi",
+      "ok": false,
+      "detail": "GET /reports (begona bola): kutilgan 403, keldi 200",
+      "ms": 2
+    },
+    {
+      "id": "T14",
+      "area": "Ma’lumot ajratish",
+      "name": "Ota-ona begona bolaning allergiyasini o‘zgartira olmaydi",
+      "ok": true,
+      "detail": "PATCH allergies → 403",
+      "ms": 3
+    },
+    {
+      "id": "T15",
+      "area": "Rollar",
+      "name": "Ota-ona guruh yarata olmaydi",
+      "ok": true,
+      "detail": "POST /groups → 403",
+      "ms": 2
+    },
+    {
+      "id": "T16",
+      "area": "Rollar",
+      "name": "Tarbiyachi to‘lovlarni ko‘rmaydi",
+      "ok": true,
+      "detail": "GET /payments → 403",
+      "ms": 2
+    },
+    {
+      "id": "T17",
+      "area": "Rollar",
+      "name": "Tarbiyachi e’lon qo‘sha olmaydi (faqat direktor)",
+      "ok": true,
+      "detail": "POST /announcements → 403",
+      "ms": 1
+    },
+    {
+      "id": "T18",
+      "area": "Ishlash",
+      "name": "Direktor to‘lovlar ro‘yxatini oladi",
+      "ok": true,
+      "detail": "GET /payments → 200",
+      "ms": 7
+    },
+    {
+      "id": "T19",
+      "area": "Ishlash",
+      "name": "Ota-ona menyu va e’lonlarni oladi",
+      "ok": true,
+      "detail": "GET /menu, /announcements → 200/200",
+      "ms": 5
+    },
+    {
+      "id": "T20",
+      "area": "Bola kirishi",
+      "name": "Ota-ona farzandiga rasmli parol o‘rnatadi",
+      "ok": true,
+      "detail": "PUT /auth/kid-pin → 200",
+      "ms": 84
+    },
+    {
+      "id": "T21",
+      "area": "Bola kirishi",
+      "name": "Ota-ona begona bolaga parol o‘rnata olmaydi",
+      "ok": true,
+      "detail": "PUT /auth/kid-pin (begona) → 403",
+      "ms": 3
+    },
+    {
+      "id": "T22",
+      "area": "Bola kirishi",
+      "name": "Qurilmaga ruxsat (device token) beriladi",
+      "ok": true,
+      "detail": "POST /auth/kid-device → 201",
+      "ms": 3
+    },
+    {
+      "id": "T23",
+      "area": "Bola kirishi",
+      "name": "Device token oddiy token o‘rnida ishlamaydi",
+      "ok": true,
+      "detail": "GET /children (device token) → 401",
+      "ms": 1
+    },
+    {
+      "id": "T24",
+      "area": "Bola kirishi",
+      "name": "To‘g‘ri rasmli parol bilan bola kiradi",
+      "ok": true,
+      "detail": "POST /auth/kid-login → 201",
+      "ms": 83
+    },
+    {
+      "id": "T25",
+      "area": "Bola kirishi",
+      "name": "Bola tokeni bilan to‘lovlar yopiq",
+      "ok": true,
+      "detail": "GET /payments (bola) → 403",
+      "ms": 1
+    },
+    {
+      "id": "T26",
+      "area": "Bola kirishi",
+      "name": "Bola yulduzchasi saqlanadi",
+      "ok": true,
+      "detail": "POST /kid/:id/stars → 201",
+      "ms": 4
+    },
+    {
+      "id": "T27",
+      "area": "Bola kirishi",
+      "name": "5 ta xato urinishdan keyin 10 daqiqaga bloklanadi",
+      "ok": true,
+      "detail": "5×401, keyin 429; to‘g‘ri PIN ham → 429",
+      "ms": 413
+    },
+    {
+      "id": "T28",
+      "area": "Fayllar",
+      "name": "Foto fayli tokensiz ochilmaydi",
+      "ok": true,
+      "detail": "GET /media/file → 401",
+      "ms": 1
+    }
+  ]
+}
